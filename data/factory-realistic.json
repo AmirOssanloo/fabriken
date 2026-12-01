@@ -1,0 +1,2569 @@
+{
+ "format": "factory-companies",
+ "version": 1,
+ "title": "The factory: most likely path",
+ "description": "Andrum and ArcadeForge on their base cases, plus 60 new companies over five years of intake (4 in year one beside them, then 14 a year) at the factory's own odds: 7 Strong, 17 Average, 20 Weak, 16 No customer. The draw is the median of 6 draws with exactly that mix, so it is a typical future, not a lucky one.",
+ "asOf": "2026-11-30",
+ "reasoning": [
+  "Intake is slow in year one: the round closes in the first months, the CEO and CFO still run other companies, the CMO is undecided, and the CTO is handing Andrum over. From year two, about one company a month.",
+  "Odds are below YC's (52% succeed, 18% break out): one-person companies without venture money, picked from a Nordic pipeline rather than YC's ~1% acceptance. Experienced partners, a working kit and real distribution offset part of that, and building with AI gives more attempts in the first year and faster winners. Result: 40% succeed, 12% break out.",
+  "Andrum: a strong reference client, a named pipeline and a domain-expert founder, in a crowded market. Base case ~48 merchants at month 24, covering its own costs around month 20.",
+  "ArcadeForge: no usage data yet. Strong branding helps acquisition, not retention. Base case is the median creator platform: it passes the review but does not pay its way. A hit is the upside, not the plan."
+ ],
+ "intake": {
+  "seed": 1987,
+  "y1": 6,
+  "later": 14,
+  "years": 5,
+  "success": 40,
+  "breakout": 30,
+  "noTraction": 45,
+  "spread": 35
+ },
+ "companies": [
+  {
+   "id": 1,
+   "name": "Andrum",
+   "profile": "average",
+   "start": 1,
+   "people": 2,
+   "salary": 50000,
+   "other": 20000,
+   "own": 22,
+   "deal": "equity",
+   "fundMonths": 18,
+   "fundCap": 2500000,
+   "killAt": 0,
+   "keep": true,
+   "rules": true,
+   "curve": [
+    {
+     "m": 1,
+     "n": 1
+    },
+    {
+     "m": 4,
+     "n": 4
+    },
+    {
+     "m": 7,
+     "n": 9
+    },
+    {
+     "m": 12,
+     "n": 18
+    },
+    {
+     "m": 18,
+     "n": 32
+    },
+    {
+     "m": 24,
+     "n": 48
+    }
+   ],
+   "tailMode": "add",
+   "tail": 3,
+   "churn": 2,
+   "maxUsers": 0,
+   "price": 5000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 78,
+   "notes": "AI support for Shopify merchants. Base case. The pilot (one of Sweden's fastest-growing e-commerce companies) is live from January 2027 and pays ~6,000 SEK/mo; the named pipeline gives 3–5 more early (andrum-studio-plan.md). Team: a hired CEO and a founding engineer at 50k each plus ~20k running costs, ~160k/mo, as in the plan; Amir steps back to chair. Customers: 9 by month 7 once the pilot has proven itself and its CEO/CMO promotes it to peers; 18 at month 12, 48 at month 24 (about 2 new a month from a CEO selling to Nordic Shopify merchants), then 3 new a month less 2% churn, which levels out near 150. The pilot brand's reach is mostly consumers, not merchants, so it is modelled as a strong reference, not a flood. Deal (andrum-studio-plan.md): the studio owns 22% (fully diluted, no further rounds assumed) and funds Andrum's losses for 18 months, up to 2.5M SEK, in tranches. It takes no share of profit: profit stays in Andrum. Price 5,000 SEK/mo: between the list average of $469 and the pilot's 6,000. Margin 78% after AI costs. Churn 2%/mo: mid-sized merchants churn less than small shops (3–5%). Covers its own costs at about 37 customers, around month 20. Competition: Gorgias, Zendesk, Intercom Fin, Siena, Yuma. Upside if the endorsement converts: roughly double the curve."
+  },
+  {
+   "id": 2,
+   "name": "ArcadeForge",
+   "profile": "average",
+   "start": 4,
+   "people": 1,
+   "salary": 50000,
+   "other": 25000,
+   "own": 42.5,
+   "deal": "equity",
+   "fundMonths": 18,
+   "fundCap": 1500000,
+   "killAt": 0,
+   "keep": true,
+   "rules": true,
+   "curve": [
+    {
+     "m": 3,
+     "n": 300
+    },
+    {
+     "m": 6,
+     "n": 1500
+    },
+    {
+     "m": 12,
+     "n": 4000
+    },
+    {
+     "m": 18,
+     "n": 7000
+    },
+    {
+     "m": 24,
+     "n": 10000
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 4,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 220,
+   "payShare": 5,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0.5,
+   "userCost": 1.5,
+   "margin": 50,
+   "notes": "No-code 2D game editor with an AI assistant and an art marketplace. Base case: the median outcome, not the hit. Deal (arcadeforge-studio-plan.md): the studio owns 42.5% (50% at the deal, diluted by a 15% CEO and team pool; no further rounds assumed) and funds it through validation: 18 months, up to 1.5M SEK (the plan leaves the amount open). No profit share. After that it must cover its own losses or raise. Joins in month 4 (June 2027), after the studio round closes and a validation sprint, with a recruited games-industry CEO (arcadeforge-studio-plan.md); Amir stays technical lead on his partner salary. Public beta in company month 3. Customers are all monthly active creators, free ones included: 1,500 at month 6, 4,000 at month 12, 10,000 at month 24, then +4% a month less 3% churn. Strong branding lowers the cost of getting creators in, but does not fix retention or the three-sided cold start, which is where most creator platforms stall. 5% of monthly active creators pay about 220 SEK/mo (Creator $19, Studio $39): freemium tools convert 2–5% of free users and the best 6–8%, and active creators on an AI tool with metered credits sit at the upper end; the marketplace cut is ~0.5 SEK per creator; free credits and hosting cost ~1.5 SEK per creator; 50% margin on paid revenue because credits are compute. Passes the first-year review but does not cover its own costs: the partners should set the validation gates in the plan (section 5) and decide go/kill on them. A hit (say 100,000 creators by month 24) is perhaps a 1-in-10 outcome and would turn it into the portfolio's biggest company; scale the curve to see it."
+  },
+  {
+   "id": 3,
+   "name": "2027 #1",
+   "profile": "strong",
+   "start": 1,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.97,
+   "shift": -1,
+   "u": [
+    0.74315,
+    0.87901,
+    0.60991
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 1
+    },
+    {
+     "m": 6,
+     "n": 2.9
+    },
+    {
+     "m": 10,
+     "n": 7.8
+    },
+    {
+     "m": 14,
+     "n": 14.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 195,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×0.97. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 4,
+   "name": "2027 #2",
+   "profile": "weak",
+   "start": 4,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.57,
+   "shift": 0,
+   "u": [
+    0.80795,
+    0.26622,
+    0.53506
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.6
+    },
+    {
+     "m": 12,
+     "n": 0.6
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.11,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.57. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 5,
+   "name": "2027 #3",
+   "profile": "none",
+   "start": 7,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.41,
+   "shift": 1,
+   "u": [
+    0.43532,
+    0.38815,
+    0.90862
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.41. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 6,
+   "name": "2027 #4",
+   "profile": "weak",
+   "start": 10,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1,
+   "shift": 0,
+   "u": [
+    0.20592,
+    0.89771,
+    0.41396
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1
+    },
+    {
+     "m": 12,
+     "n": 1
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.2,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 7,
+   "name": "2028 #1",
+   "profile": "none",
+   "start": 13,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.74,
+   "shift": 0,
+   "u": [
+    0.77912,
+    0.23414,
+    0.52287
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.74. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 8,
+   "name": "2028 #2",
+   "profile": "weak",
+   "start": 13,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 2.39,
+   "shift": 1,
+   "u": [
+    0.41632,
+    0.09189,
+    0.82095
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 2.4
+    },
+    {
+     "m": 12,
+     "n": 2.4
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.48,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×2.39. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 9,
+   "name": "2028 #3",
+   "profile": "average",
+   "start": 14,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 2.87,
+   "shift": 0,
+   "u": [
+    0.24531,
+    0.87037,
+    0.21792
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 2.9
+    },
+    {
+     "m": 8,
+     "n": 5.7
+    },
+    {
+     "m": 14,
+     "n": 14.3
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 172,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×2.87. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 10,
+   "name": "2028 #4",
+   "profile": "weak",
+   "start": 15,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.44,
+   "shift": -2,
+   "u": [
+    0.06707,
+    0.94123,
+    0.81078
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 1.4
+    },
+    {
+     "m": 10,
+     "n": 1.4
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.29,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.44. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 11,
+   "name": "2028 #5",
+   "profile": "average",
+   "start": 16,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.68,
+   "shift": 0,
+   "u": [
+    0.67744,
+    0.87947,
+    0.89915
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.7
+    },
+    {
+     "m": 8,
+     "n": 1.4
+    },
+    {
+     "m": 14,
+     "n": 3.4
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 41,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.68. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 12,
+   "name": "2028 #6",
+   "profile": "average",
+   "start": 17,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.6,
+   "shift": 0,
+   "u": [
+    0.48335,
+    0.73952,
+    0.91066
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.6
+    },
+    {
+     "m": 8,
+     "n": 1.2
+    },
+    {
+     "m": 14,
+     "n": 3
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 36,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.6. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 13,
+   "name": "2028 #7",
+   "profile": "none",
+   "start": 18,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.44,
+   "shift": 0,
+   "u": [
+    0.98494,
+    0.60748,
+    0.00817
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.44. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 14,
+   "name": "2028 #8",
+   "profile": "average",
+   "start": 19,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.88,
+   "shift": 0,
+   "u": [
+    0.04588,
+    0.56994,
+    0.75898
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.9
+    },
+    {
+     "m": 8,
+     "n": 1.8
+    },
+    {
+     "m": 14,
+     "n": 4.4
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 53,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.88. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 15,
+   "name": "2028 #9",
+   "profile": "none",
+   "start": 19,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.41,
+   "shift": -1,
+   "u": [
+    0.06453,
+    0.52412,
+    0.3036
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×1.41. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 16,
+   "name": "2028 #10",
+   "profile": "average",
+   "start": 20,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.07,
+   "shift": 0,
+   "u": [
+    0.93625,
+    0.22855,
+    0.75981
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.1
+    },
+    {
+     "m": 8,
+     "n": 2.1
+    },
+    {
+     "m": 14,
+     "n": 5.4
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 64,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.07. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 17,
+   "name": "2028 #11",
+   "profile": "average",
+   "start": 21,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.06,
+   "shift": 0,
+   "u": [
+    0.90623,
+    0.12422,
+    0.64235
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.1
+    },
+    {
+     "m": 8,
+     "n": 2.1
+    },
+    {
+     "m": 14,
+     "n": 5.3
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 63,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.06. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 18,
+   "name": "2028 #12",
+   "profile": "strong",
+   "start": 22,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.07,
+   "shift": 0,
+   "u": [
+    0.54046,
+    0.69389,
+    0.32828
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 1.1
+    },
+    {
+     "m": 6,
+     "n": 3.2
+    },
+    {
+     "m": 10,
+     "n": 8.5
+    },
+    {
+     "m": 14,
+     "n": 16
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 213,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×1.07. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 19,
+   "name": "2029 #1",
+   "profile": "strong",
+   "start": 23,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.21,
+   "shift": 0,
+   "u": [
+    0.21081,
+    0.5896,
+    0.61855
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 1.2
+    },
+    {
+     "m": 6,
+     "n": 3.6
+    },
+    {
+     "m": 10,
+     "n": 9.7
+    },
+    {
+     "m": 14,
+     "n": 18.1
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 242,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×1.21. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 20,
+   "name": "2029 #2",
+   "profile": "weak",
+   "start": 24,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.84,
+   "shift": 1,
+   "u": [
+    0.65446,
+    0.71783,
+    0.07195
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.8
+    },
+    {
+     "m": 12,
+     "n": 1.8
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.37,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.84. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 21,
+   "name": "2029 #3",
+   "profile": "none",
+   "start": 25,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.58,
+   "shift": -1,
+   "u": [
+    0.42998,
+    0.45845,
+    0.66116
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.58. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 22,
+   "name": "2029 #4",
+   "profile": "average",
+   "start": 25,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.34,
+   "shift": 2,
+   "u": [
+    0.63341,
+    0.66585,
+    0.33722
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.3
+    },
+    {
+     "m": 9,
+     "n": 2.7
+    },
+    {
+     "m": 15,
+     "n": 6.7
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 80,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.34. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 23,
+   "name": "2029 #5",
+   "profile": "average",
+   "start": 26,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.33,
+   "shift": 0,
+   "u": [
+    0.25422,
+    0.97177,
+    0.73023
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.3
+    },
+    {
+     "m": 8,
+     "n": 2.7
+    },
+    {
+     "m": 14,
+     "n": 6.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 80,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.33. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 24,
+   "name": "2029 #6",
+   "profile": "weak",
+   "start": 27,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.8,
+   "shift": 0,
+   "u": [
+    0.72551,
+    0.38158,
+    0.61401
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.8
+    },
+    {
+     "m": 12,
+     "n": 0.8
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.16,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.8. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 25,
+   "name": "2029 #7",
+   "profile": "average",
+   "start": 28,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.52,
+   "shift": 0,
+   "u": [
+    0.48894,
+    0.67677,
+    0.62876
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.5
+    },
+    {
+     "m": 8,
+     "n": 1
+    },
+    {
+     "m": 14,
+     "n": 2.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 31,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.52. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 26,
+   "name": "2029 #8",
+   "profile": "weak",
+   "start": 29,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.29,
+   "shift": 0,
+   "u": [
+    0.32457,
+    0.33415,
+    0.32704
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.3
+    },
+    {
+     "m": 12,
+     "n": 1.3
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.26,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.29. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 27,
+   "name": "2029 #9",
+   "profile": "weak",
+   "start": 30,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.52,
+   "shift": 1,
+   "u": [
+    0.07932,
+    0.3828,
+    0.9382
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.5
+    },
+    {
+     "m": 12,
+     "n": 0.5
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.1,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.52. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 28,
+   "name": "2029 #10",
+   "profile": "strong",
+   "start": 31,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.46,
+   "shift": 0,
+   "u": [
+    0.46783,
+    0.18174,
+    0.50331
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 0.5
+    },
+    {
+     "m": 6,
+     "n": 1.4
+    },
+    {
+     "m": 10,
+     "n": 3.7
+    },
+    {
+     "m": 14,
+     "n": 6.9
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 92,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×0.46. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 29,
+   "name": "2029 #11",
+   "profile": "none",
+   "start": 31,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.89,
+   "shift": 0,
+   "u": [
+    0.51668,
+    0.31938,
+    0.55072
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.89. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 30,
+   "name": "2029 #12",
+   "profile": "strong",
+   "start": 32,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.38,
+   "shift": 0,
+   "u": [
+    0.21227,
+    0.41929,
+    0.66762
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 0.4
+    },
+    {
+     "m": 6,
+     "n": 1.1
+    },
+    {
+     "m": 10,
+     "n": 3
+    },
+    {
+     "m": 14,
+     "n": 5.7
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 75,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×0.38. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 31,
+   "name": "2029 #13",
+   "profile": "average",
+   "start": 33,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.72,
+   "shift": 0,
+   "u": [
+    0.3941,
+    0.79617,
+    0.4559
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.7
+    },
+    {
+     "m": 8,
+     "n": 1.4
+    },
+    {
+     "m": 14,
+     "n": 3.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 43,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.72. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 32,
+   "name": "2029 #14",
+   "profile": "weak",
+   "start": 34,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.23,
+   "shift": 0,
+   "u": [
+    0.3269,
+    0.87762,
+    0.21567
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.2
+    },
+    {
+     "m": 12,
+     "n": 1.2
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.25,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.23. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 33,
+   "name": "2030 #1",
+   "profile": "average",
+   "start": 35,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.78,
+   "shift": 0,
+   "u": [
+    0.39145,
+    0.53246,
+    0.39427
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.8
+    },
+    {
+     "m": 8,
+     "n": 1.6
+    },
+    {
+     "m": 14,
+     "n": 3.9
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 47,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.78. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 34,
+   "name": "2030 #2",
+   "profile": "none",
+   "start": 36,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.88,
+   "shift": 1,
+   "u": [
+    0.03553,
+    0.29189,
+    0.37635
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.88. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 35,
+   "name": "2030 #3",
+   "profile": "average",
+   "start": 37,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.01,
+   "shift": 1,
+   "u": [
+    0.52103,
+    0.24821,
+    0.7541
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1
+    },
+    {
+     "m": 9,
+     "n": 2
+    },
+    {
+     "m": 15,
+     "n": 5
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 60,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.01. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 36,
+   "name": "2030 #4",
+   "profile": "none",
+   "start": 37,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.66,
+   "shift": 2,
+   "u": [
+    0.15505,
+    0.44033,
+    0.69534
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.66. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 37,
+   "name": "2030 #5",
+   "profile": "strong",
+   "start": 38,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.9,
+   "shift": 0,
+   "u": [
+    0.35898,
+    0.80755,
+    0.07884
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 0.9
+    },
+    {
+     "m": 6,
+     "n": 2.7
+    },
+    {
+     "m": 10,
+     "n": 7.2
+    },
+    {
+     "m": 14,
+     "n": 13.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 181,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×0.9. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 38,
+   "name": "2030 #6",
+   "profile": "average",
+   "start": 39,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.19,
+   "shift": 1,
+   "u": [
+    0.14354,
+    0.85582,
+    0.9793
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.2
+    },
+    {
+     "m": 9,
+     "n": 2.4
+    },
+    {
+     "m": 15,
+     "n": 5.9
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 71,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.19. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 39,
+   "name": "2030 #7",
+   "profile": "weak",
+   "start": 40,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.24,
+   "shift": 1,
+   "u": [
+    0.41165,
+    0.71657,
+    0.16833
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.2
+    },
+    {
+     "m": 12,
+     "n": 1.2
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.25,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.24. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 40,
+   "name": "2030 #8",
+   "profile": "none",
+   "start": 41,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.14,
+   "shift": -1,
+   "u": [
+    0.65272,
+    0.93262,
+    0.83233
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×1.14. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 41,
+   "name": "2030 #9",
+   "profile": "weak",
+   "start": 42,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.06,
+   "shift": -1,
+   "u": [
+    0.87932,
+    0.34545,
+    0.69402
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.1
+    },
+    {
+     "m": 11,
+     "n": 1.1
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.21,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.06. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 42,
+   "name": "2030 #10",
+   "profile": "weak",
+   "start": 43,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.29,
+   "shift": 0,
+   "u": [
+    0.27077,
+    0.64344,
+    0.20118
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.3
+    },
+    {
+     "m": 12,
+     "n": 1.3
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.26,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.29. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 43,
+   "name": "2030 #11",
+   "profile": "strong",
+   "start": 43,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.24,
+   "shift": 1,
+   "u": [
+    0.37669,
+    0.86853,
+    0.1521
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.2
+    },
+    {
+     "m": 7,
+     "n": 3.7
+    },
+    {
+     "m": 11,
+     "n": 9.9
+    },
+    {
+     "m": 15,
+     "n": 18.6
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 10,
+   "churn": 1,
+   "maxUsers": 248,
+   "price": 10000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Strong profile, luck ×1.24. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 44,
+   "name": "2030 #12",
+   "profile": "average",
+   "start": 44,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.55,
+   "shift": 1,
+   "u": [
+    0.74693,
+    0.64682,
+    0.54166
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.5
+    },
+    {
+     "m": 9,
+     "n": 3.1
+    },
+    {
+     "m": 15,
+     "n": 7.7
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 93,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.55. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 45,
+   "name": "2030 #13",
+   "profile": "average",
+   "start": 45,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.63,
+   "shift": 1,
+   "u": [
+    0.80567,
+    0.13935,
+    0.89662
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.6
+    },
+    {
+     "m": 9,
+     "n": 1.3
+    },
+    {
+     "m": 15,
+     "n": 3.2
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 38,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.63. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 46,
+   "name": "2030 #14",
+   "profile": "weak",
+   "start": 46,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.83,
+   "shift": 0,
+   "u": [
+    0.06865,
+    0.62092,
+    0.11183
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.8
+    },
+    {
+     "m": 12,
+     "n": 0.8
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.17,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.83. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 47,
+   "name": "2031 #1",
+   "profile": "weak",
+   "start": 47,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.55,
+   "shift": 1,
+   "u": [
+    0.21476,
+    0.00244,
+    0.73708
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.6
+    },
+    {
+     "m": 12,
+     "n": 0.6
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.11,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.55. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 48,
+   "name": "2031 #2",
+   "profile": "weak",
+   "start": 48,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.94,
+   "shift": -1,
+   "u": [
+    0.85185,
+    0.16654,
+    0.26002
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 0.9
+    },
+    {
+     "m": 11,
+     "n": 0.9
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.19,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.94. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 49,
+   "name": "2031 #3",
+   "profile": "none",
+   "start": 49,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.83,
+   "shift": 1,
+   "u": [
+    0.26647,
+    0.53877,
+    0.45882
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.83. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 50,
+   "name": "2031 #4",
+   "profile": "average",
+   "start": 49,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.15,
+   "shift": 0,
+   "u": [
+    0.47278,
+    0.18244,
+    0.08796
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1.1
+    },
+    {
+     "m": 8,
+     "n": 2.3
+    },
+    {
+     "m": 14,
+     "n": 5.7
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 69,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×1.15. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 51,
+   "name": "2031 #5",
+   "profile": "none",
+   "start": 50,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.3,
+   "shift": 1,
+   "u": [
+    0.33756,
+    0.14472,
+    0.40331
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×1.3. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 52,
+   "name": "2031 #6",
+   "profile": "none",
+   "start": 51,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.78,
+   "shift": 1,
+   "u": [
+    0.37506,
+    0.71089,
+    0.41482
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.78. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 53,
+   "name": "2031 #7",
+   "profile": "weak",
+   "start": 52,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.97,
+   "shift": -1,
+   "u": [
+    0.33703,
+    0.1139,
+    0.42937
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 5,
+     "n": 1
+    },
+    {
+     "m": 11,
+     "n": 1
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.19,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.97. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 54,
+   "name": "2031 #8",
+   "profile": "average",
+   "start": 53,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.9,
+   "shift": -1,
+   "u": [
+    0.05115,
+    0.72022,
+    0.84467
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 4,
+     "n": 0.9
+    },
+    {
+     "m": 7,
+     "n": 1.8
+    },
+    {
+     "m": 13,
+     "n": 4.5
+    }
+   ],
+   "tailMode": "pct",
+   "tail": 7,
+   "churn": 1.5,
+   "maxUsers": 54,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Average profile, luck ×0.9. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 55,
+   "name": "2031 #9",
+   "profile": "none",
+   "start": 54,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.88,
+   "shift": 1,
+   "u": [
+    0.62037,
+    0.64561,
+    0.28714
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.88. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 56,
+   "name": "2031 #10",
+   "profile": "none",
+   "start": 55,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.63,
+   "shift": 0,
+   "u": [
+    0.95182,
+    0.85467,
+    0.00495
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.63. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 57,
+   "name": "2031 #11",
+   "profile": "weak",
+   "start": 55,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.9,
+   "shift": 0,
+   "u": [
+    0.61586,
+    0.64658,
+    0.14544
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.9
+    },
+    {
+     "m": 12,
+     "n": 0.9
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.18,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.9. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 58,
+   "name": "2031 #12",
+   "profile": "weak",
+   "start": 56,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.16,
+   "shift": 0,
+   "u": [
+    0.14673,
+    0.30068,
+    0.00306
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.2
+    },
+    {
+     "m": 12,
+     "n": 1.2
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.23,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.16. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 59,
+   "name": "2031 #13",
+   "profile": "none",
+   "start": 57,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.63,
+   "shift": -1,
+   "u": [
+    0.97449,
+    0.23102,
+    0.22332
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×0.63. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 60,
+   "name": "2031 #14",
+   "profile": "none",
+   "start": 58,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.62,
+   "shift": 1,
+   "u": [
+    0.1134,
+    0.69898,
+    0.07416
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [],
+   "tailMode": "add",
+   "tail": 0,
+   "churn": 0,
+   "maxUsers": 0,
+   "price": 8000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): No customer profile, luck ×1.62. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 61,
+   "name": "2032 #1",
+   "profile": "weak",
+   "start": 59,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 0.84,
+   "shift": 1,
+   "u": [
+    0.97622,
+    0.43996,
+    0.78781
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 0.8
+    },
+    {
+     "m": 12,
+     "n": 0.8
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.17,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×0.84. A placeholder for a company not yet chosen."
+  },
+  {
+   "id": 62,
+   "name": "2032 #2",
+   "profile": "weak",
+   "start": 60,
+   "killAt": 0,
+   "keep": false,
+   "rules": true,
+   "luck": 1.4,
+   "shift": 0,
+   "u": [
+    0.3694,
+    0.73112,
+    0.88178
+   ],
+   "people": 1,
+   "salary": 45000,
+   "other": 15000,
+   "curve": [
+    {
+     "m": 6,
+     "n": 1.4
+    },
+    {
+     "m": 12,
+     "n": 1.4
+    }
+   ],
+   "tailMode": "add",
+   "tail": 0.28,
+   "churn": 3,
+   "maxUsers": 0,
+   "price": 6000,
+   "payShare": 100,
+   "introN": 0,
+   "introPrice": 0,
+   "otherRev": 0,
+   "userCost": 0,
+   "margin": 75,
+   "notes": "Drawn by the engine at the factory's odds (seed 1987): Weak profile, luck ×1.4. A placeholder for a company not yet chosen."
+  }
+ ]
+}

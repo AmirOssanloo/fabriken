@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Factory – economics</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1115; --surface:#161920; --raised:#1d2129; --line:#262b34; --line2:#343a46;
+  --text:#eceef2; --text2:#9aa1ad; --text3:#6b7280; --accent:#ff7a1a;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --mute:#5d6471; --mute2:#3f4550;
+  --good:#3fcf63; --crit:#ff8a8b;
+  --r:8px; --gap:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.45 "Inter","Avenir Next","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr) auto}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--raised);border:1px solid var(--line2);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12.5px}
+button:hover{border-color:var(--text3)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1205;font-weight:600}
+button.ghost{background:none;border-color:transparent;color:var(--text2)}
+button.ghost:hover{color:var(--text);border-color:var(--line2)}
+button.x{border:0;background:none;color:var(--text3);padding:0 4px;font-size:15px;line-height:1}
+button.x:hover{color:var(--crit)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=number],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 6px;height:26px;min-width:0;width:100%;font-size:12.5px}
+input[type=number]{text-align:right}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input:hover,select:hover{border-color:var(--line2)}
+input:focus{border-color:var(--accent);outline:none}
+
+/* header */
+header{grid-column:1;border-bottom:1px solid var(--line);padding:0 18px}
+.bar{display:flex;align-items:center;gap:18px;height:46px}
+.bar h1{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.bar h1 span{color:var(--accent)}
+nav{display:flex;align-self:stretch}
+nav button{border:0;background:none;border-radius:0;padding:0 12px;color:var(--text2);border-bottom:2px solid transparent;font-size:13px}
+nav button:hover{color:var(--text)}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.files{margin-left:auto;display:flex;gap:4px}
+/* file inputs stay in the page (not display:none) so every browser opens the picker when a button clicks them */
+.filepick{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.kpi{padding:8px 14px 9px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .k{color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font-size:15px;font-weight:650;margin-top:1px}
+.kpi .v small{font-size:12px;font-weight:500;color:var(--text2);margin-left:6px}
+.kpi.bad .v{color:var(--crit)} .kpi.good .v{color:var(--good)}
+
+/* main */
+main{grid-column:1;grid-row:2;overflow:auto;padding:var(--gap) 18px 24px}
+.grid{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:var(--gap)}
+@media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;margin:0}
+.card h3{font-size:13px;font-weight:600}
+.card .sub{color:var(--text3);font-size:12px;margin:1px 0 8px}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:var(--gap)}
+.tile{padding:9px 13px;border-left:1px solid var(--line);min-width:0}
+.tile:first-child{border-left:0}
+.tile .k{color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:19px;font-weight:650;line-height:1.25;margin-top:2px}
+.tile .n{color:var(--text3);font-size:11.5px;line-height:1.35;margin-top:1px}
+.tile.bad .v{color:var(--crit)}
+.warn{background:#2a2210;border:1px solid #5a4613;color:#f3d48a;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:12.5px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text3);font-size:10.5px}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--text2);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.legend i.ln{height:0;border-top:2px solid;border-radius:0;vertical-align:3px}
+.legend i.dash{height:0;border-top:2px dashed;border-radius:0;vertical-align:3px}
+.prose{max-width:78ch}.prose a{color:var(--c1)}.prose h3{margin:14px 0 4px;font-size:13px}.prose h3:first-child{margin-top:0}.prose p,.prose li{color:#c9ced6;margin:4px 0}.prose ul{padding-left:16px;margin:4px 0}
+.big{color:var(--text)!important}
+.list{display:flex;flex-wrap:wrap;gap:5px}
+.pill{background:var(--raised);border:1px solid var(--line2);border-radius:20px;padding:2px 9px;font-size:12px}
+table.t{border-collapse:collapse;font-size:12.5px;width:100%}
+table.t th,table.t td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left;white-space:normal;padding-left:0}
+table.t th{color:var(--text3);font-weight:500;font-size:11.5px}
+table.t tr:last-child td{border-bottom:0}
+.neg{color:var(--crit)} .pos{color:var(--good)}
+.tablewrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:6px}
+.tablewrap table.t td:first-child,.tablewrap table.t th:first-child{padding-left:10px}
+.tablewrap table.t th{position:sticky;top:0;background:var(--raised)}
+.tablewrap.flat{overflow:visible;max-height:none}
+.tablewrap.flat table.co th{top:0}
+.glabel{cursor:pointer;font-size:8px;fill:var(--text3)}
+.glabel:hover{fill:var(--text)}
+.gbar{cursor:grab}
+.gbar.dragging{cursor:grabbing;opacity:.85}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+table.co{border-collapse:collapse;font-size:12px;width:100%}
+table.co th{position:sticky;top:0;background:var(--raised);color:var(--text3);font-weight:500;text-align:left;padding:5px 4px;vertical-align:bottom;z-index:1;font-size:11.5px;line-height:1.25}
+table.co th small{display:block;white-space:nowrap;color:var(--text3);opacity:.75;font-weight:400;font-size:10.5px}
+table.co td{padding:2px 4px;border-top:1px solid var(--line);vertical-align:middle}
+table.co tr:hover td{background:#1a1e26}
+table.co tr.flash td{background:#3a2a14}
+table.co input,table.co select{height:24px;border-color:transparent;background:transparent}
+table.co input:hover,table.co select:hover{border-color:var(--line2);background:var(--bg)}
+table.co input:focus{background:var(--bg)}
+.tbar{display:flex;gap:6px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
+.tbar .count{margin-left:auto;color:var(--text3);font-size:12px}
+.tbar .count.note{color:var(--accent)}
+input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 8px;height:26px;font-size:12.5px}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#2a1d10;border:1px solid #5c3a14;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:12.5px}
+.bulk[hidden]{display:none}
+.bulk label{display:flex;gap:6px;align-items:center;color:var(--text2)}
+.bulk select{width:auto}
+.bulk .sep{width:1px;align-self:stretch;background:#5c3a14}
+button.danger{border-color:#7a3535;color:var(--crit)}
+button.danger:hover{background:#3a1c1c;border-color:var(--crit)}
+table.co th.sortable{cursor:pointer;user-select:none}
+table.co th.sortable:hover{color:var(--text)}
+table.co th .arr{color:var(--accent);margin-left:4px;font-size:9px}
+table.co th[aria-sort=ascending],table.co th[aria-sort=descending]{color:var(--text)}
+table.co .ck{width:28px;text-align:center}
+table.co input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
+table.co tr.sel td{background:#22190f}
+table.co td.empty{text-align:center;color:var(--text3);padding:18px}
+table.co th{white-space:nowrap}
+table.co td.st{min-width:170px;white-space:nowrap;font-size:11.5px;color:var(--text3);line-height:1.3}
+table.co td.st b{display:block;color:var(--text);font-weight:600;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.checks{padding:0;margin:0}
+.checks li{list-style:none;margin:5px 0;padding-left:22px;position:relative;font-size:12.5px;color:#c9ced6}
+.checks li::before{position:absolute;left:0;font-weight:700}
+.checks li.ok::before{content:"✓";color:var(--good)}
+.checks li.bad::before{content:"✗";color:var(--crit)}
+details>summary{cursor:pointer;font-weight:600}
+details>summary .sub{display:inline;font-weight:400;margin-left:8px}
+
+/* side panel */
+aside{grid-column:2;grid-row:1/4;border-left:1px solid var(--line);background:var(--surface);overflow:auto;padding:0 0 24px}
+aside .head{position:sticky;top:0;background:var(--surface);height:46px;display:flex;align-items:center;padding:0 14px;border-bottom:1px solid var(--line);z-index:2}
+aside .head h2{font-size:13px;font-weight:600}
+aside section{padding:12px 14px;border-bottom:1px solid var(--line)}
+aside section h3{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:8px}
+aside .help{color:var(--text3);font-size:11.5px;line-height:1.4;margin:6px 0 0}
+.f{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;margin-bottom:5px;font-size:12.5px;color:#c9ced6}
+.f .u{color:var(--text3);font-size:11px;margin-left:4px}
+.f + .help{margin:-2px 0 8px}
+.rows{display:grid;gap:4px;font-size:12px;margin-bottom:6px;align-items:center}
+.rows .hd{color:var(--text3);font-size:10.5px;line-height:1.2}
+.r-team{grid-template-columns:1fr 78px 40px 18px}
+.r-staff{grid-template-columns:1fr 70px 36px 36px 18px}
+.r-cap{grid-template-columns:1fr 36px 100px 18px}
+.r-fixed{grid-template-columns:1fr 86px 18px}
+.r-prof{grid-template-columns:64px 36px 1fr 40px 1fr}
+.r-mix{grid-template-columns:repeat(4,1fr)}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+
+/* company editor */
+#scrim{position:fixed;inset:0;background:#05070acc;z-index:20}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(660px,100vw);background:var(--surface);border-left:1px solid var(--line2);z-index:21;overflow:auto;box-shadow:-12px 0 32px #0009;grid-column:auto;grid-row:auto;padding:0}
+#drawer[hidden]{display:none}
+.dhead{position:sticky;top:0;background:var(--surface);display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line);z-index:3}
+.dhead .dname{font-size:16px;font-weight:650;height:34px;border-color:transparent;background:transparent;padding:0 6px;margin-left:-6px}
+.dhead .dname:hover{border-color:var(--line2)}
+.dhead .dacts{flex:none;margin-left:auto;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.dhead button:disabled{opacity:.4;cursor:default}
+.dhead h2{font-size:16px;flex:1}
+.dhead .x{font-size:22px}
+.dsub{display:flex;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text2)}
+.dsub select{width:140px}
+#drawer .tiles{border-radius:0;border-left:0;border-right:0;border-top:0;margin:0}
+.dsec{padding:12px 16px;border-bottom:1px solid var(--line)}
+.dsec h3{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:6px}
+.dsec.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#drawer .help,aside .help{color:var(--text3);font-size:11.5px;line-height:1.4;margin:6px 0 0}
+#drawer .f + .help{margin:-2px 0 8px}
+#drawer .f{grid-template-columns:1fr 120px}
+#drawer .tile{padding:9px 12px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+.ptrows{display:grid;grid-template-columns:1fr 1fr 18px;gap:4px;align-items:center;margin-bottom:6px;font-size:12px}
+.ptrows .hd{color:var(--text3);font-size:10.5px}
+#dr-chart svg .pt{cursor:grab}
+#dr-chart svg .pt:hover circle{fill:var(--c3)}
+#dr-chart svg .bgclick{cursor:crosshair}
+.ckl{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#c9ced6;margin:6px 0;cursor:pointer}
+.ckl input{accent-color:var(--accent);width:14px;height:14px}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;color:inherit;font:inherit;font-size:12.5px;line-height:1.45;resize:vertical}
+textarea:focus{border-color:var(--accent);outline:none}
+.plist{display:grid;grid-template-columns:1fr;gap:4px;margin-bottom:4px}
+.plist .hd{display:none}
+.prow{display:grid;grid-template-columns:1fr 1fr 72px 30px;gap:6px;text-align:left;align-items:center;background:var(--bg);border-color:var(--line);padding:6px 8px}
+.prow span{color:var(--text2);font-size:12px}
+.prow .go{color:var(--accent);text-align:right}
+.prow:hover{border-color:var(--accent)}
+button.sm{padding:1px 8px;font-size:12px}
+table.co td.cu{cursor:pointer;white-space:nowrap;font-size:12px}
+table.co td.cu svg{vertical-align:middle;margin-right:6px}
+table.co td.cu small{color:var(--text3)}
+table.co td.cu:hover{color:var(--accent)}
+.namecell{display:flex;align-items:center;gap:2px}
+.pin{color:var(--accent);font-size:9px;cursor:help}
+.yctag{font-size:9.5px;color:var(--text3);border:1px solid var(--line2);border-radius:4px;padding:0 4px;white-space:nowrap;cursor:help}
+.yctag.inactive{color:#c97a7a;border-color:#5a3434}
+.yctag.acquired{color:#7fb3e6;border-color:#2c4660}
+.namecell.yc{flex-direction:column;align-items:flex-start;gap:0}.namecell.yc .yctag{border:0;padding:0 0 0 7px;font-size:9px;line-height:1}
+.wide-f{grid-column:1/-1}
+table.t tr.dim td,table.t td.dim{color:var(--text3)} table.t .bar{display:inline-block;height:6px;border-radius:2px;background:var(--c3);margin-right:6px;vertical-align:middle}
+.mixline{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text2);margin:4px 0 6px}
+.mixline i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.mixline .seed{color:var(--text3);margin-left:auto}
+.cardhead .acts{display:flex;gap:4px}
+
+/* footer timeline */
+footer{grid-column:1;grid-row:3;border-top:1px solid var(--line);background:var(--surface);padding:8px 18px}
+.tl{display:grid;grid-template-columns:auto 150px minmax(0,1fr) auto;align-items:center;gap:14px}
+.tl .when{font-weight:650;white-space:nowrap}
+.tl .when small{display:block;color:var(--text3);font-weight:400;font-size:11px}
+.track{position:relative;padding-top:16px}
+.track input{width:100%;accent-color:var(--accent);margin:0;display:block;height:16px}
+.track .ev{position:absolute;top:0;font-size:10.5px;color:var(--text2);transform:translateX(-50%);white-space:nowrap}
+.track .ev::after{content:"";position:absolute;left:50%;top:13px;height:6px;border-left:1px solid currentColor}
+.track .ev.bad{color:var(--crit)}
+.now{display:flex;gap:18px}
+.now div{font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.now b{display:block;font-size:13px;color:var(--text);font-weight:650;text-transform:none;letter-spacing:0}
+@media(max-width:1350px){.now div:nth-child(n+4){display:none}}
+#tip{position:fixed;pointer-events:none;background:#0b0d11;border:1px solid var(--line2);border-radius:6px;padding:6px 9px;font-size:12px;z-index:40;display:none;max-width:320px;box-shadow:0 6px 20px #0008}
+#tip .h{color:var(--text2);margin-bottom:3px}
+#tip .r{display:flex;gap:14px;justify-content:space-between}
+#tip .r span{color:var(--text2)}#tip .r b{font-weight:650}
+#tip .r.tot{border-top:1px solid var(--line2);margin-top:3px;padding-top:3px}
+#tip i{display:inline-block;width:10px;border-top:2px solid;margin-right:5px;vertical-align:3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>The Factory <span>economics</span></h1>
+    <nav role="tablist" id="tabs">
+      <button data-tab="team">Team &amp; capacity</button>
+      <button data-tab="companies">Companies</button>
+      <button data-tab="economy">Economy</button>
+      <button data-tab="holdings">Holdings</button>
+      <button data-tab="investors">Investors</button>
+      <button data-tab="founders">Founders</button>
+      <button data-tab="how">How it's calculated</button>
+    </nav>
+    <div class="files">
+      <button id="undo" class="ghost" data-act="undo" hidden>Undo</button>
+      <button class="ghost" data-act="save-file">Save</button>
+      <button class="ghost" data-act="open-file">Open</button>
+      <button class="ghost" data-act="load-optimal" title="Loads the plan that came out best when 30,240 plans were run through many futures on the factory's own odds: 110 MSEK in two tranches, 10 companies in year one and 22 a year in years two and three, review in month 8, a small team from year five. See How it's calculated. Can be undone.">Optimised plan</button>
+      <button class="ghost" data-act="reset">Reset</button>
+      <input type="file" id="file" class="filepick" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+      <input type="file" id="co-file" class="filepick" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+    </div>
+  </div>
+  <div class="kpis" id="status"></div>
+</header>
+<main><div id="viz"></div><div id="extra"></div></main>
+<aside id="aside"></aside>
+<footer>
+  <div class="tl">
+    <button id="play">Play</button>
+    <div class="when" id="when"></div>
+    <div class="track"><div id="events"></div><input type="range" id="time" min="1" aria-label="Month"></div>
+    <div class="now" id="now"></div>
+  </div>
+</footer>
+<div id="tip"></div>
+<div id="scrim" data-act="dr-close" hidden></div>
+<div id="drawer" role="dialog" aria-modal="true" aria-label="Company editor" hidden></div>
+
+<script src="engine.js"></script>
+<script>
+'use strict';
+const F = FactoryModel, $ = s => document.querySelector(s), KEY = 'factory-econ-v5';
+let GANTT = null, drag = null, suppressClick = false;
+let S = load(), RES = null, tab = 'team', cur = 12, undoStack = [], editing = null, playing = null, charts = {};
+
+// Defaults that have changed since scenarios were first saved in the browser. A saved scenario that is still on an old default
+// is moved to the new one, once; anything the user set to something else is left alone.
+//   2: the period went from 5 to 8 years;
+//   3: a company inside the factory is valued at the stake left after a spin-off instead of 60%;
+//   4: no follow-on round, and the team joins in steps (CEO month 6, CMO month 12, three operators at 60k from months 5, 7, 9).
+function migrateSaved(s) {
+  const rev = +s.rev || 0, D = F.defaults();
+  if (rev < 2 && +s.years === 5) s.years = 8;
+  if (rev < 3 && s.val && +s.val.own === 60) s.val.own = 0;
+  if (rev < 4) {
+    if (s.raise) s.raise.on = false;
+    const key = list => JSON.stringify((list || []).map(p => [p.role, +p.salary, +p.start, +p.end || 0]));
+    if (key(s.partners) === '[["CEO",120000,1,0],["CTO",120000,1,0],["CFO",120000,1,0],["CMO",120000,1,0]]') s.partners = D.partners;
+    if (key(s.staff) === '[["Operator, marketing",65000,1,0],["Operator, analysis and validation",65000,4,0],["Finance and legal",65000,7,0]]') s.staff = D.staff;
+  }
+  s.rev = D.rev;
+  return s;
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.version === 5) return withDefaults(migrateSaved(s)); } catch (e) {}
+  return F.defaults();
+}
+// A saved scenario on top of today's defaults, so settings added since it was saved get their default value.
+function withDefaults(s) { const D = F.defaults(); for (const k of ['intake', 'spin', 'investors', 'exit', 'raise', 'windUp', 'founder', 'val', 'newCompany', 'rules']) s[k] = Object.assign(D[k], s[k]); return Object.assign(D, s); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+// ---------- format
+const nf0 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }), nf1 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+function kr(v) { if (!isFinite(v)) return '–'; const a = Math.abs(v); if (a >= 1e6) return nf1.format(v / 1e6) + 'M SEK'; if (a >= 1e4) return nf0.format(Math.round(v / 1000)) + 'k SEK'; return nf0.format(Math.round(v)) + ' SEK'; }
+const krFull = v => nf0.format(Math.round(v)) + ' SEK';
+const fmtN = v => Math.abs(v) >= 10 || Math.abs(v - Math.round(v)) < 0.05 ? nf0.format(Math.round(v)) : nf1.format(v);
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function cal(m) { const i = (+S.startMonth - 1) + (m - 1); return MN[((i % 12) + 12) % 12] + ' ' + (+S.startYear + Math.floor(i / 12)); }
+const H = () => S.years * 12;
+// The factory's share of a company still inside it, in %: the setting, or what it holds after a spin-off and its round.
+const ownIn = () => +S.val.own > 0 ? +S.val.own : S.spin.own * (1 - S.spin.dilution / 100);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PH = { build: ['Building', 'var(--mute)'], loss: ['Revenue, loss-making', 'var(--c2)'], profit: ['Profitable', 'var(--c3)'], wind: ['Winding down', 'var(--mute2)'], sold: ['Sold', 'var(--c5)'], failed: ['Shut down after its spin-off', 'var(--crit)'] };
+const never = () => 'not within ' + S.years + ' yrs';
+
+// ---------- inputs
+function getPath(p) { return p.split('.').reduce((o, k) => (o == null ? o : o[k]), S); }
+function setPath(p, v) { const ks = p.split('.'); let o = S; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
+const num = (p, label, step) => `<input type="number" data-path="${p}" value="${esc(getPath(p))}" step="${step || 1}" aria-label="${esc(label)}">`;
+const txt = (p, label) => `<input type="text" data-path="${p}" value="${esc(getPath(p))}" aria-label="${esc(label)}">`;
+const field = (label, p, unit, help, step) => `<label class="f"><span>${label}${unit ? `<span class="u">${unit}</span>` : ''}</span>${num(p, label, step)}</label>${help ? `<p class="help">${help}</p>` : ''}`;
+const del = (list, i) => `<button class="x" data-act="del" data-list="${list}" data-i="${i}" aria-label="Remove">×</button>`;
+
+// Where the success odds come from (F.SOURCES); "Custom" when the numbers match none of them.
+function sourceNote() { const x = F.sourceOf(S); return x ? x.note : 'Your own numbers: they match none of the sources in the list.'; }
+function sourceSync() { const el = $('#source'); if (!el) return; const x = F.sourceOf(S); el.value = x ? x.key : ''; $('#srcnote').textContent = sourceNote(); }
+function mixLine() {
+  const m = F.outcomeMix(S.intake), pct = v => Math.round(v * 100) + '%';
+  return F.PROFILE_KEYS.map(k => `<span><i style="background:${{ strong: 'var(--c3)', average: 'var(--c1)', weak: 'var(--c2)', none: 'var(--mute)' }[k]}"></i>${esc(S.profiles[k].name)} ${pct(m[k])}</span>`).join('') + `<span class="seed">draw #${S.intake.seed}</span>`;
+}
+// ---------- side panel, one per tab
+const asides = {
+  team() {
+    return `<div class="head"><h2>Team settings</h2></div>
+    <section><h3>Partners</h3><div class="rows r-team"><span class="hd">Role</span><span class="hd">Salary SEK/mo</span><span class="hd">From</span><span></span>
+      ${S.partners.map((p, i) => `${txt('partners.' + i + '.role', 'Role')}${num('partners.' + i + '.salary', 'Salary', 1000)}${num('partners.' + i + '.start', 'From month')}${del('partners', i)}`).join('')}</div>
+      <button data-act="add" data-list="partners">+ Partner</button></section>
+    <section><h3>Other staff</h3><div class="rows r-staff"><span class="hd">Role</span><span class="hd">Salary SEK/mo</span><span class="hd">From</span><span class="hd">To</span><span></span>
+      ${S.staff.map((p, i) => `${txt('staff.' + i + '.role', 'Role')}${num('staff.' + i + '.salary', 'Salary', 1000)}${num('staff.' + i + '.start', 'From month')}${num('staff.' + i + '.end', 'To month')}${del('staff', i)}`).join('')}</div>
+      <button data-act="add" data-list="staff">+ Person</button><p class="help">Months count from the factory's start. To = 0 means they stay for the whole period.</p></section>
+    <section><h3>Cost and capacity</h3>
+      ${field('Salary overhead', 'loadPct', '%', 'Employer contributions (31.42%), pension and insurance. Applies to every salary, founders included.')}
+      ${field('Seats for founders', 'seatCap', '', 'Deck: about 35.')}
+      ${field('Companies per partner or operator', 'perOperator', '', 'Deck: 10–15 companies at a time per operator.')}</section>`;
+  },
+  companies() {
+    const P = S.profiles, src = F.sourceOf(S);
+    return `<div class="head"><h2>Company settings</h2></div>
+    <section><h3>Intake</h3>
+      ${field('New companies in year one', 'intake.y1')}${field('New companies per year after', 'intake.later')}${field('Years of intake', 'intake.years')}
+    </section>
+    <section><h3>Success rate</h3>
+      <label class="f"><span>Odds from</span><select id="source" data-source aria-label="Where the odds come from">${F.SOURCES.map(x => `<option value="${x.key}" ${src && src.key === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="" ${src ? '' : 'selected'}>Custom: the numbers below</option></select></label>
+      <p class="help" id="srcnote">${esc(sourceNote())}</p>
+      <p class="help">Choosing a source sets the three odds below and draws new companies at them; the YC sample loads its 50 real companies instead. Real companies stay, and it can be undone. Only YC's directory lets every company be counted. Studios publish too little to be in the list: Entrepreneur First said in 2022 that 450 of the 626 companies it had created were still going (<a href="https://sifted.eu/articles/entrepreneur-first-158m-raise-stripe-founders" target="_blank" rel="noopener">Sifted</a>); Hexa had launched 44 companies by 2024, three of them valued above a billion dollars (<a href="https://techcrunch.com/2024/12/16/hexa-the-startup-studio-behind-aircall-and-swan-unveils-its-next-batch-of-startups" target="_blank" rel="noopener">TechCrunch</a>); Antler counts 23% of European seed rounds in 2008–2019 going on to a Series A, and 9–13% of those in 2022–2023 (<a href="https://tech.eu/2026/09/10/antler-research-reveals-europe-s-unicorn-boom-is-masking-an-early-stage-funding-crisis/" target="_blank" rel="noopener">tech.eu</a>). A studio that shares its numbers can be added as one line in <i>engine.js</i> (SOURCES).</p>
+      ${field('Companies that succeed', 'intake.success', '%', 'Pass the first-year review and keep growing.')}
+      ${field('Breakouts among them', 'intake.breakout', '%', 'Follow the Strong curve; the rest follow Average.')}
+      ${field('Failures with no customer at all', 'intake.noTraction', '%', 'Stopped after ' + S.rules.noCustomer + ' months; the other failures find a few customers and are stopped at the review.')}
+      ${field('Luck spread', 'intake.spread', '%', 'How much companies with the same profile differ in size. Timing also shifts by about a month.')}
+      ${field('How sure is the success rate', 'intake.shared', '± %', 'Nobody knows the factory\'s true success rate yet. In the possible futures each one draws its own around the rate above: at 25, a rate of 35% could really be about 26% or 46%. 0 = the rate is known exactly.')}
+      <div class="mixline" id="mixline">${mixLine()}</div>
+      <div class="btnrow"><button class="primary" data-act="load-yc">Load YC sample</button><button data-act="generate">Draw companies</button><button data-act="reroll">Reroll luck</button></div>
+      <div class="btnrow"><button data-act="import-companies">Import companies…</button><button data-act="export-companies">Export companies</button></div>
+      <p class="help"><b>Load YC sample</b> puts in 50 real YC Winter 2019 companies, each with the profile its outcome earned (see How it's calculated). <b>Draw companies</b> replaces them with made-up companies drawn at these odds; <b>Reroll</b> draws another set. Real companies stay. All can be undone.</p>
+      <p class="help"><b>Import companies</b> reads a companies .json file, such as <i>data/yc-2019.json</i> or one made with <b>Export companies</b>. Researched companies get a profile from their outcome, the same way as the YC sample; exported companies come back exactly as they were. Real companies stay.</p></section>
+    <section><h3>Profiles</h3>
+      <div class="plist"><span class="hd"></span><span class="hd">Customers mo 12 → 24</span><span class="hd">Price</span>
+      ${F.PROFILE_KEYS.map(k => { const p = P[k], u = F.customersOf(p, 24); return `<button class="prow" data-act="open-profile" data-key="${k}"><b>${esc(p.name)}</b><span>${fmtN(u[12])} → ${fmtN(u[24])}</span><span>${kr(p.price)}</span><span class="go">Edit</span></button>`; }).join('')}</div>
+      <p class="help">A profile is a ready-made customer curve with pricing. Profiles are used for new companies and when the list is rebuilt. Real companies (marked ●) are never changed by them.</p>
+      <div class="btnrow"><button data-act="apply-profiles">Apply profiles to all companies</button></div></section>
+    <section><h3>New companies</h3>
+      ${field('People per company', 'newCompany.people')}${field('Salary per person', 'newCompany.salary', 'SEK/mo', null, 1000)}${field('Other costs per company', 'newCompany.other', 'SEK/mo', 'Validation, marketing, hosting and AI usage.', 1000)}
+      ${field('One more person per', 'newCompany.hireMrr', 'SEK/mo revenue', 'A company with real revenue is not run by one person. Applies to every company. 0 = never hires.', 10000)}</section>
+    <section><h3>Rules</h3>
+      ${field('Stop if no customer after', 'rules.noCustomer', 'months', 'Automated development should land a pilot customer around month 6.')}
+      ${field('Review in company month', 'rules.reviewMonth')}${field('Revenue required at review', 'rules.reviewMrr', 'SEK/mo', null, 1000)}
+      ${field('Wind-down when stopped', 'rules.windDown', 'months pay', 'Notice period. A company can opt out of these rules in its editor.')}</section>`;
+  },
+  economy() {
+    return `<div class="head"><h2>Economy settings</h2></div>
+    <section><h3>Capital in</h3><div class="rows r-cap"><span class="hd">What</span><span class="hd">Month</span><span class="hd">Amount SEK</span><span></span>
+      ${S.capital.map((k, i) => `${txt('capital.' + i + '.label', 'What')}${num('capital.' + i + '.month', 'Month')}${num('capital.' + i + '.amount', 'Amount', 1000000)}${del('capital', i)}`).join('')}</div>
+      <button data-act="add" data-list="capital">+ Capital</button></section>
+    <section><h3>Fixed costs</h3><div class="rows r-fixed"><span class="hd">What</span><span class="hd">SEK/mo</span><span></span>
+      ${S.fixed.map((f, i) => `${txt('fixed.' + i + '.label', 'What')}${num('fixed.' + i + '.amount', 'Amount', 1000)}${del('fixed', i)}`).join('')}</div>
+      <button data-act="add" data-list="fixed">+ Cost</button></section>
+    <section><h3>Profit share</h3>
+      ${field("Factory's share of company profit", 'factoryShare', '%', 'Deck: founder 40%, cap table 30%, factory 30%. The factory receives 60% and pays the cap-table part on to its owners (Investors tab). The founder gets the rest.')}</section>
+    <section><h3>Time</h3>${field('Start year', 'startYear')}${field('Start month', 'startMonth', '1–12')}${field('Years to model', 'years')}</section>`;
+  },
+  holdings() {
+    return `<div class="head"><h2>Valuation settings</h2></div>
+    <section><h3>How a company is valued</h3>
+      ${field('Revenue multiple', 'val.multiple', '× ARR', 'Value = monthly revenue × 12 × this. Private B2B SaaS deals are often done at a few times revenue; fast growers get more, slow ones less. It is your assumption, so try 3 and 8 to see the range.', 0.5)}
+      ${field('Value before revenue', 'val.preRevenue', 'SEK', 'What a running company with no revenue yet is worth. 0 is the cautious choice; stopped companies are always worth 0.', 100000)}</section>
+    <section><h3>Factory's stake</h3>
+      ${field("Factory's share of a company inside the factory", 'val.own', '%', '0 = what the factory holds after a spin-off and its round: ' + nf1.format(S.spin.own * (1 - S.spin.dilution / 100)) + '%. The founder can demand that spin-off, so a company is not valued above it while it waits. The factory takes ' + S.factoryShare + '% of profit meanwhile, which is why this used to be 60; set it if you want that back. A company can set its own (Andrum and ArcadeForge do).')}</section>`;
+  },
+  investors() {
+    return `<div class="head"><h2>Investor terms</h2></div>
+    <section><h3>The raise</h3>
+      ${field("Investors' share of the factory", 'investors.own', '%', 'Deck slide 19: 100 MSEK for 33% (about 300 MSEK post-money). The money itself is Capital in on the Economy tab.')}
+      ${field('Years to model', 'years', '', 'Sales of spun-off companies mostly fall after year 5, and keep coming for a decade. 1 to 15.')}</section>
+    <section><h3>Profit paid out</h3>
+      ${field('Product profit to the cap table', 'investors.distPct', '%', 'Deck slides 15 and 20: of every product\'s profit, founder 40, cap table 30, factory 30. Paid to all owners pro rata, so investors get their share of it. Only companies inside the factory pay it; it comes out of the factory\'s ' + S.factoryShare + '%.')}
+      ${field('Cash kept in reserve', 'investors.reserve', 'months of costs', 'Payouts are made once a year, and only from cash above this that the factory has without follow-on rounds. Founders\' profit share is not counted as a cost here. What cannot be paid yet is owed and paid later.')}</section>
+    <section><h3>Spin-off</h3>
+      ${field('Spin-off at monthly revenue', 'spin.mrr', 'SEK/mo', 'Deck slide 15: past a revenue threshold the founder can demand a spin-off. 830,000 SEK/mo is about $1M ARR, where a Series A becomes realistic. 0 = never.', 10000)}
+      ${field("Factory's stake at spin-off", 'spin.own', '%', 'Deck: 50/50 with the founder.')}
+      ${field('Diluted by the round it raises', 'spin.dilution', '%', 'The factory raises the company\'s Series A, which usually sells about 20%.')}
+      ${field('Spin-offs that grow 10× past the factory ceiling', 'spin.tail10', '%', 'With its own round and team a company can outgrow what one person in the factory could run. How far follows a power law: at 10%, half stay under 2×, one in ten passes 10×. YC companies past the Strong bar: 3% (2020–21 batches), 10% (2018–19), 17% (2014–17) are 10× that size.')}
+      ${field('Growth above the factory ceiling', 'spin.growth', '%/mo', 'Before churn. 6% a month is about doubling every year.', 0.5)}
+      ${field('Dilution each time revenue triples', 'spin.later', '%', 'Later rounds. They dilute the factory and the founder alike.')}</section>
+    <section><h3>Sales of spun-off companies</h3>
+      ${field('Sold or listed, per year', 'exit.rate', '%', 'The chance each year that a spun-off company is sold or listed, turning the factory\'s stake into cash. YC companies that reached 20+ people, 2014–17 batches: 29% sold or listed, 62% still private after 9–12 years. That is about 5% a year.', 0.5)}
+      ${field('Shut down, per year', 'exit.fail', '%', 'Same source: 9% had shut down, about 1.5% a year.', 0.5)}
+      ${field('Sale money paid to the cap table', 'exit.payout', '%', 'The rest stays in the factory. Paid like the profit share: once a year, from cash above the reserve.')}</section>
+    <section><h3>Follow-on round</h3>
+      <label class="ckl"><input type="checkbox" data-path="raise.on" ${S.raise.on ? 'checked' : ''}> Raise more when cash runs low</label>
+      <p class="help" style="margin:-2px 0 8px">Off: no second investment into the factory is planned, so it has to live on the first round, and it is wound up the month it cannot pay its costs. Switch it on to see what a second round would cost the first investors.</p>
+      ${S.raise.on ? '' : field('Stakes fetch at a wind-up', 'windUp.recover', '% of value', 'If the money runs out, the factory\'s stakes are sold for this share of their value in the model. Bills come first; the owners get the rest. 50% is a judgement: a forced sale of minority stakes fetches well under their value.', 5)}
+      ${field('Raise when runway is under', 'raise.trigger', 'months', 'Runway = cash ÷ the average monthly loss of the last six months.')}
+      ${field('Raise enough for', 'raise.months', 'months', 'Of that monthly loss, rounded up to a whole million. If planned capital is still to come (Economy tab), only the bridge to it is raised. Follow-on money is never paid out to owners.')}
+      ${field('Priced at', 'raise.premium', '% of model value', 'Model value = the factory\'s cash plus its stakes (Holdings). At 100% the round is worth exactly what it costs the old owners that month; they still give up part of everything that grows afterwards. The first round is priced at about 3× the cash put in, so a second investor may also pay more than 100%.', 5)}</section>`;
+  },
+  founders() {
+    return `<div class="head"><h2>Founder terms</h2></div>
+    <section><h3>Pay</h3>
+      ${field('Founder salary in the factory', 'newCompany.salary', 'SEK/mo', 'Also the salary of people the company hires.', 1000)}
+      ${field('Salary in a job instead', 'founder.altSalary', 'SEK/mo', 'What the founder gives up. A senior engineer or product person in Stockholm is somewhere around this; set your own.', 1000)}</section>
+    <section><h3>Upside</h3>
+      ${field("Factory's share of company profit", 'factoryShare', '%', 'The founder gets the rest (deck: 40%) while the company is inside the factory.')}
+      ${field("Factory's stake at spin-off", 'spin.own', '%', 'The founder holds the rest (deck: 50/50), diluted by the same rounds as the factory.')}
+      ${field('Spin-off at monthly revenue', 'spin.mrr', 'SEK/mo', 'Only a company that gets here gives its founder equity.', 10000)}</section>`;
+  },
+  how() {
+    return `<div class="head"><h2>Not in the model yet</h2></div>
+    <section><ul class="help" style="padding-left:14px;margin:0;font-size:12px;line-height:1.6;color:var(--text2)">
+      <li>Investors selling their share of the factory to someone else before the stakes are sold.</li>
+      <li>Sales of Andrum and ArcadeForge: their stakes stay on paper.</li>
+      <li>The value of investors' first look at spin-off rounds.</li>
+      <li>Good and bad years for selling companies: sale prices follow revenue only.</li><li>Tax and VAT.</li><li>Companies being set up as separate limited companies.</li>
+      <li>The cost of finding and vetting founders beyond the scouting line in fixed costs.</li></ul></section>`;
+  },
+};
+
+// ---------- charts
+const W = 640, HH = 210, PL = 54, PR = 8, PT = 10, PB = 22, PW = W - PL - PR, PHt = HH - PT - PB;
+function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function yearTicks(xs, y) {
+  let g = '';
+  for (let m = 1; m <= H(); m++) { const i = (+S.startMonth - 1) + (m - 1); if (i % 12 === 0) g += `<text x="${xs(m)}" y="${y}" text-anchor="middle">${+S.startYear + Math.floor(i / 12)}</text>`; }
+  return g;
+}
+function plot(id, o) {
+  const n = H(), st = o.stack || [], ln = o.lines || [], acc = new Array(n).fill(0), tops = [];
+  for (const s of st) { const lo = acc.slice(); for (let i = 0; i < n; i++) acc[i] += s.values[i]; tops.push({ lo, hi: acc.slice() }); }
+  let max = 0, min = 0;
+  for (const v of acc) max = Math.max(max, v);
+  for (const l of ln) for (const v of l.values) { max = Math.max(max, v); min = Math.min(min, v); }
+  if (max === min) max = min + 1;
+  const step = niceStep(max - min, 4); max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
+  const ys = v => PT + PHt - (v - min) / (max - min) * PHt, xs = m => PL + PW * (m - 1) / Math.max(1, n - 1);
+  let g = '';
+  for (let v = min; v <= max + step / 2; v += step) g += `<line x1="${PL}" x2="${W - PR}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? 'var(--text3)' : 'var(--line)'}"/><text x="${PL - 6}" y="${ys(v) + 3.5}" text-anchor="end">${o.fmt(v)}</text>`;
+  g += yearTicks(xs, HH - 5);
+  const path = arr => arr.map((v, i) => (i ? 'L' : 'M') + xs(i + 1).toFixed(1) + ' ' + ys(v).toFixed(1)).join('');
+  const band = (lo, hi) => path(hi) + lo.map((v, i) => i).reverse().map(i => 'L' + xs(i + 1).toFixed(1) + ' ' + ys(lo[i]).toFixed(1)).join('') + 'Z';
+  st.forEach((s, k) => { g += `<path d="${band(tops[k].lo, tops[k].hi)}" fill="${s.color}" stroke="var(--surface)" stroke-width=".5"/>`; });
+  if (o.negFill) { const neg = o.negFill.map(v => Math.min(0, v)); g += `<path d="${band(new Array(n).fill(0), neg)}" fill="var(--crit)" opacity=".2"/>`; }
+  ln.forEach(l => { g += `<path d="${path(l.values)}" fill="none" stroke="${l.color}" stroke-width="1.8" ${l.dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round"/>`; });
+  charts[id] = { rows: st.map(s => Object.assign({ stacked: true }, s)).reverse().concat(ln), fmt: o.tipFmt || o.fmt, total: o.total };
+  const x = xs(cur);
+  return `<figure class="card"><h3>${o.title}</h3><p class="sub">${o.sub}</p><svg viewBox="0 0 ${W} ${HH}" data-chart="${id}" role="img" aria-label="${esc(o.title)}">${g}<line class="hover" y1="${PT}" y2="${PT + PHt}" stroke="var(--text3)" visibility="hidden"/><line y1="${PT - 3}" y2="${PT + PHt}" x1="${x}" x2="${x}" stroke="var(--accent)" stroke-width="1.2"/></svg>
+    <div class="legend">${st.map(s => `<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}${ln.map(l => `<span><i class="${l.dash ? 'dash' : 'ln'}" style="border-color:${l.color}"></i>${l.label}</span>`).join('')}</div></figure>`;
+}
+const col = k => RES.months.map(r => r[k]);
+
+function gantt() {
+  const n = H(), list = RES.companies.filter(t => t.start >= 1 && t.start <= n), gw = Math.max(600, ($('#viz').clientWidth || 1000) - 30), left = 62, right = 16, rowH = 16, gap = 4, top = 2;
+  GANTT = { gw, w1: (gw - left - right) / Math.max(1, n - 1) };
+  const xs = m => left + (gw - left - right) * (m - 1) / Math.max(1, n - 1), w1 = (gw - left - right) / Math.max(1, n - 1);
+  const height = top + list.length * (rowH + gap) + 18;
+  let g = '';
+  for (let m = 1; m <= n; m++) { const i = (+S.startMonth - 1) + (m - 1); if (i % 12 === 0) g += `<line x1="${xs(m)}" x2="${xs(m)}" y1="0" y2="${height - 16}" stroke="var(--line)"/>`; }
+  g += yearTicks(xs, height - 3);
+  list.forEach((t, k) => {
+    const y = top + k * (rowH + gap), idx = S.companies.findIndex(c => c.id === t.id);
+    g += `<text x="${left - w1 / 2 - 5}" y="${y + rowH / 2 + 3}" text-anchor="end" class="glabel" data-act="open-co" data-id="${t.id}">${esc(String(t.name).slice(0, 14))}</text><g class="gbar" data-drag="${idx}">`;
+    let m = t.start;
+    while (m <= t.lastMonth) {
+      const ph = t.phase[m], off = t.off[m]; let e = m; while (e + 1 <= t.lastMonth && t.phase[e + 1] === ph && t.off[e + 1] === off) e++;
+      const tip = `${t.name}: ${off ? 'spun off, ' : ''}${PH[ph][0].toLowerCase()}, ${cal(m)}${e > m ? ' – ' + cal(e) : ''}`;
+      g += `<rect x="${xs(m) - w1 / 2}" y="${ph === 'wind' ? y + rowH / 2 - 2 : y}" width="${Math.max(2, (e - m + 1) * w1 - 1)}" height="${ph === 'wind' ? 4 : rowH}" rx="2.5" fill="${PH[ph][1]}"${off ? ' opacity=".45"' : ''} data-tip="${esc(tip + ' · drag to move the start, click to edit')}" data-act="open-co" data-id="${t.id}"/>`;
+      m = e + 1;
+    }
+    if (t.killedAt) g += `<text x="${xs(t.lastMonth) + w1 / 2 + 3}" y="${y + rowH / 2 + 4}" style="fill:var(--crit);font-size:11px" data-tip="${esc(t.name + ': ' + t.reason + ' (' + cal(t.killedAt) + ')')}">×</text>`;
+    if (t.soldAt) g += `<text x="${xs(t.soldAt) + w1 / 2 + 3}" y="${y + rowH / 2 + 4}" style="fill:var(--c5);font-size:10.5px" data-tip="${esc(t.name + ': sold in ' + cal(t.soldAt) + ', ' + kr(t.exitCash[t.soldAt]) + ' to the factory')}">sold</text>`;
+    if (t.failedAt) g += `<text x="${xs(t.failedAt) + w1 / 2 + 3}" y="${y + rowH / 2 + 4}" style="fill:var(--crit);font-size:11px" data-tip="${esc(t.name + ': shut down after its spin-off (' + cal(t.failedAt) + ')')}">×</text>`;
+    g += '</g>';
+  });
+  g += `<line x1="${xs(cur)}" x2="${xs(cur)}" y1="0" y2="${height - 16}" stroke="var(--accent)" stroke-width="1.2"/>`;
+  return `<figure class="card" style="margin-bottom:var(--gap)"><div class="cardhead"><h3>Company timelines</h3><div class="legend" style="margin:0">${['build', 'loss', 'profit', 'wind'].map(k => `<span><i style="background:${PH[k][1]}"></i>${PH[k][0]}</span>`).join('')}<span><i style="background:${PH.profit[1]};opacity:.45"></i>Spun off</span><span><i style="background:${PH.sold[1]}"></i>Sold</span><span><b style="color:var(--crit)">×</b> stopped</span></div></div>
+    <p class="sub">One row per company. Drag a bar sideways to change when the company starts. Click it to edit the company's customers and pricing.</p>
+    <svg id="gantt" viewBox="0 0 ${gw} ${height}" width="${gw}" height="${height}" style="width:${gw}px;max-width:100%;height:auto" role="img" aria-label="Company timelines">${g}</svg></figure>`;
+}
+
+// ---------- main views
+const tile = (k, v, n, bad) => `<div class="tile ${bad ? 'bad' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n || '&nbsp;'}</div></div>`;
+
+const views = {
+  team() {
+    const r = RES.months[cur - 1], M = RES.months;
+    const seat = M.find(x => x.nFounders > S.seatCap), cap = M.find(x => x.nActive > x.capacity);
+    const who = S.partners.filter(p => cur >= +p.start).map(p => p.role + ' · partner').concat(S.staff.filter(p => cur >= +p.start && (!+p.end || cur <= +p.end)).map(p => p.role));
+    return `<div class="tiles">
+      ${tile('Partners', r.nPartners, kr(r.partners) + '/mo incl. overhead')}
+      ${tile('Other staff', r.nStaff, kr(r.staff) + '/mo incl. overhead')}
+      ${tile('Founders and hires', r.nFounders, 'of ' + S.seatCap + ' seats', r.nFounders > S.seatCap)}
+      ${tile('Companies inside', r.nActive, 'capacity ' + r.capacity, r.nActive > r.capacity)}
+      ${tile('People in total', r.nPartners + r.nStaff + r.nFounders, cal(cur))}
+    </div>
+    ${seat ? `<div class="warn">${cal(seat.m)}: ${seat.nFounders} founders and hires but only ${S.seatCap} seats.</div>` : ''}
+    ${cap ? `<div class="warn">${cal(cap.m)}: ${cap.nActive} companies but the team can only support ${cap.capacity}.</div>` : ''}
+    <div class="grid">
+      ${plot('people', { title: 'People in the factory', sub: 'Headcount each month.', stack: [{ label: 'Partners', color: 'var(--c1)', values: col('nPartners') }, { label: 'Other staff', color: 'var(--c2)', values: col('nStaff') }, { label: 'Founders and their hires', color: 'var(--c3)', values: col('nFounders') }], fmt: v => nf0.format(v), total: true })}
+      ${plot('cap', { title: 'Companies vs. capacity', sub: 'Capacity = partners and operators × companies each can support.', lines: [{ label: 'Companies inside', color: 'var(--c3)', values: col('nActive') }, { label: 'Capacity', color: 'var(--text2)', dash: true, values: col('capacity') }], fmt: v => nf0.format(v) })}
+      <figure class="card"><h3>On the team in ${cal(cur)}</h3><p class="sub">Partners and staff employed that month.</p><div class="list">${who.map(w => `<span class="pill">${esc(w)}</span>`).join('') || '<span class="sub">Nobody yet.</span>'}</div></figure>
+      <figure class="card"><h3>People cost in ${cal(cur)}</h3><p class="sub">Salary plus ${S.loadPct}% overhead.</p><table class="t">
+        <tr><td>Partners</td><td>${krFull(r.partners)}</td></tr><tr><td>Other staff</td><td>${krFull(r.staff)}</td></tr>
+        <tr><td>Founders and hires in the companies</td><td>${krFull(r.coPeople + r.windDown)}</td></tr>
+        <tr><th style="color:var(--text)">Total per month</th><th style="color:var(--text)">${krFull(r.partners + r.staff + r.coPeople + r.windDown)}</th></tr></table></figure>
+    </div>`;
+  },
+  companies() {
+    const r = RES.months[cur - 1];
+    return `<div class="tiles">
+      ${tile('Inside', r.nActive, cal(cur))}${tile('Building', r.nBuild, 'no customer yet')}
+      ${tile('Loss-making', r.nLoss, 'revenue below costs')}${tile('Profitable', r.nProfit, 'after own costs')}
+      ${tile('Stopped so far', r.killedSoFar, 'of ' + r.startedSoFar + ' started')}${tile('Revenue', kr(r.revenue), 'per month, whole portfolio · ' + kr(r.revenueOwn) + ' on the factory\'s books')}
+    </div>${gantt()}`;
+  },
+  economy() {
+    const s = RES.summary, r = RES.months[cur - 1], N = F.needs(S), calc = N.forMrr(+S.calcMrr || 0), st = F.stress(S), rz = s.raises;
+    const x1 = v => nf1.format(v) + '×', exitsSoFar = RES.months.slice(0, cur).reduce((a, x) => a + x.exits, 0);
+    return `<div class="tiles">
+      ${tile('Cash · ' + cal(cur), kr(r.cash), r.raisedSoFar ? 'of which ' + kr(r.raisedSoFar) + ' from follow-on rounds' : 'end of month', r.cash < 0)}
+      ${tile('Result · ' + cal(cur), kr(r.net), 'excl. capital in and sold stakes', r.net < 0)}
+      ${tile('Gross profit', kr(r.grossProfit), 'from companies, per month')}
+      ${tile('Costs', kr(r.costs), 'per month')}
+      ${tile('Lowest cash, round 1', kr(s.minCash), cal(s.minCashMonth) + (s.woundUpAt ? ' · had the shortfall been carried' : ' · the first round alone'), s.minCash < 0)}
+      ${rz.length ? tile('Follow-on round' + (rz.length > 1 ? 's' : ''), kr(s.raised), rz.map(x => cal(x.m)).join(', ') + ' · new investors get ' + Math.round((1 - s.keptAfterRaises) * 100) + '%', true)
+        : tile('Capital gap', s.capitalNeed ? kr(s.capitalNeed) : 'none', s.capitalNeed ? 'beyond what you have' : 'cash lasts', s.capitalNeed > 0)}
+    </div>
+    <div class="grid">
+      ${plot('cash', { title: 'Cash', sub: rz.length ? 'Money in the bank at the end of each month, with the follow-on round the factory has to raise. The dashed line is the first round alone: below zero is the gap.' : s.woundUpAt ? 'Money in the bank at the end of each month. In ' + cal(s.woundUpAt) + ' the factory cannot pay its costs and is wound up; nothing happens after that.' : 'Money in the bank at the end of each month.', lines: [{ label: 'Cash', color: 'var(--c1)', values: col('cash') }].concat(rz.length ? [{ label: 'First round alone', color: 'var(--text3)', dash: true, values: col('cashOwn') }] : []), negFill: col('cashOwn'), fmt: v => nf0.format(v / 1e6) + 'M', tipFmt: kr })}
+      ${plot('flow', { title: 'Monthly costs and income', sub: 'Areas are factory costs; the line is gross profit from the companies. Where the line is above the areas, the factory makes money.', stack: [{ label: 'Partners', color: 'var(--c1)', values: col('partners') }, { label: 'Other staff', color: 'var(--c2)', values: col('staff') }, { label: 'Company salaries & costs', color: 'var(--c3)', values: RES.months.map(x => x.coPeople + x.coOther + x.windDown) }, { label: 'Fixed costs', color: 'var(--c4)', values: col('fixed') }, { label: "Founders' profit share", color: 'var(--c5)', values: col('founderShare') }, { label: 'Funding equity deals', color: 'var(--mute)', values: col('funding') }], lines: [{ label: 'Gross profit', color: 'var(--text)', values: col('grossProfit') }], fmt: v => nf1.format(v / 1e6) + 'M', tipFmt: kr, total: true })}
+      <figure class="card wide-f"><h3>Across ${FUT_N} possible futures</h3><p class="sub">The generated companies drawn again ${FUT_N} times at the same odds, and in each future the factory's true success rate is drawn around the one you set (±${S.intake.shared}%), because nobody knows it yet. Real companies and every other setting stay as they are.</p><div id="futures">${futuresHtml()}</div></figure>
+      <figure class="card wide-f"><h3>What the cash depends on most</h3><p class="sub">Each assumption moved to a low and a high value, one at a time, in ${SENS_N} futures. The bar shows where the lowest cash on the first round lands in the typical future; left of zero means more capital is needed. Longest bars first: those are the assumptions worth testing early.</p><div data-sens="minCash">${sensHtml('minCash')}</div></figure>
+      <figure class="card"><h3>What does it take to break even?</h3><p class="sub">Once all partners and staff are hired.</p><div class="prose">
+        <p>The factory's own costs are <b>${krFull(N.base)}</b> a month: team ${kr(N.team)}, fixed ${kr(N.fixed)}.</p>
+        <p>A new company costs ${krFull(N.perCo)} a month and covers itself at <b>${krFull(N.coBreakEvenMrr)}</b> monthly revenue, at the Average profile's ${Math.round(N.margin * 100)}% margin.${+S.newCompany.hireMrr > 0 ? ' It hires one more person for every ' + kr(+S.newCompany.hireMrr) + ' of monthly revenue.' : ''}</p>
+        <p>The factory keeps ${S.factoryShare}% of profit, so the companies together need <b>${krFull(N.profitNeeded)}</b> monthly profit after their own costs. Companies still losing money raise that bar.</p>
+        <p class="big">A successful company at <input type="number" id="calc" value="${esc(S.calcMrr)}" step="10000" style="width:100px;display:inline-block"> SEK/mo gives the factory <b id="calc-each">${krFull(calc.each)}</b> a month, so it takes <b id="calc-count">${isFinite(calc.count) ? calc.count : 'infinitely many'}</b> of them at once.</p></div></figure>
+      <figure class="card"><h3>If one thing changes</h3><p class="sub">The same factory with one change; everything else as you set it. The multiple is the first investors' cash plus paper value at the end, divided by what they put in.</p>
+        <table class="t"><tr><th>Scenario</th><th>First round runs out</th><th>Profitable from</th><th>Capital gap</th><th>Investors' multiple</th></tr>
+        ${st.map(x => `<tr><td>${x.label}</td><td class="${x.summary.cashOut ? 'neg' : ''}">${x.summary.cashOut ? cal(x.summary.cashOut) : 'lasts'}</td><td>${x.summary.breakEven ? cal(x.summary.breakEven) : '–'}</td><td>${x.summary.capitalNeed ? kr(x.summary.capitalNeed) : '–'}</td><td class="${x.tvpi < 1 ? 'neg' : ''}">${x1(x.tvpi)}</td></tr>`).join('')}</table></figure>
+    </div>
+    <details class="card"><summary>Month by month <span class="sub">All amounts in SEK.</span> <button data-act="csv" style="margin-left:8px">Download CSV</button></summary>
+      <div class="tablewrap" style="margin-top:10px"><table class="t"><tr><th>Month</th><th>Capital in</th><th>Follow-on round</th><th>Gross profit</th><th>Partners</th><th>Staff</th><th>Fixed</th><th>Co. salaries</th><th>Co. other</th><th>Wind-down</th><th>Founders' share</th><th>Equity funding</th><th>Result</th><th>Sold stakes</th><th>Paid to cap table</th><th>Cash</th></tr>
+      ${RES.months.map(x => `<tr><td>${cal(x.m)}</td>${[x.capital, x.raised, x.grossProfit, -x.partners, -x.staff, -x.fixed, -x.coPeople, -x.coOther, -x.windDown, -x.founderShare, -x.funding, x.net, x.exits, -x.dist, x.cash].map(v => `<td class="${v < 0 ? 'neg' : ''}">${nf0.format(Math.round(v))}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+  },
+  how() {
+    const N = F.needs(S), load = 1 + S.loadPct / 100;
+    return `<div class="grid"><div class="card prose">
+      <h3>Every month</h3>
+      <p>Factory result = company gross profit − partners − other staff − fixed costs − company salaries − company other costs − wind-down − founders' profit share.</p>
+      <p>Cash = last month's cash + capital in + follow-on rounds + result + money from sold stakes − payouts to the cap table.</p>
+      <h3>One company</h3>
+      <ul><li>Monthly cost = people × salary × ${load.toFixed(2)} + other costs. ${+S.newCompany.hireMrr > 0 ? 'People = the starting team plus one more for every ' + kr(+S.newCompany.hireMrr) + ' of monthly revenue.' : ''}</li>
+      <li>Customers follow the company's milestones, joined by straight lines. Before the first milestone there are none.</li>
+      <li>After the last milestone, each month adds the tail (a number of customers or a percentage) and loses the churn percentage, up to the maximum.</li>
+      <li>Revenue = paying customers × price, where the first founding customers pay the founding price, + all customers × other revenue.</li>
+      <li>Gross profit = revenue × gross margin − all customers × cost per customer. Company result = gross profit − cost.</li>
+      <li>If the result is positive, the founder gets ${100 - S.factoryShare}% and the factory ${S.factoryShare}%. If it is negative, the factory covers the whole loss.</li></ul>
+      <h3>Where the numbers come from: Y Combinator</h3>
+      <p>The default companies are 50 real B2B companies from YC's Winter 2019 batch (the first 50 tagged B2B, alphabetically), with their status seven years on from YC's directory (<a href="https://yc-oss.github.io/api/batches/winter-2019.json" target="_blank" rel="noopener">yc-oss mirror</a>, 27 Nov 2026): 21 active, 14 acquired, 15 shut down. Each became a profile by what it reached:</p>
+      <ul><li><b>Strong</b> (9): active or acquired with 51+ people, e.g. Deel, Ashby, Middesk, Memfault. Sized by team: Deel is ×2.</li>
+      <li><b>Average</b> (17): 11–50 people, e.g. Glide, Dagger, Doppler. Frubana counts here: it grew to 384 people before closing.</li>
+      <li><b>Weak</b> (10): alive or acquired but 10 people or fewer. The factory would stop these at the first-year review.</li>
+      <li><b>No customer</b> (14): shut down.</li></ul>
+      <p>That gives the odds used when companies are drawn: 52% succeed, 35% of those break out, and 58% of failures never get going. YC is itself a heavily vetted programme with experienced partners, which is why these odds are above ordinary startups: across all YC companies about 45% reach a Series A against about 33% for other seed startups (<a href="https://www.lennysnewsletter.com/p/pulling-back-the-curtain-on-the-magic" target="_blank" rel="noopener">Lenny's Newsletter, 2024</a>). The factory's own vetting and advisors are assumed to land at the same level; raise <i>Companies that succeed</i> if you expect better.</p>
+      <p><b>Revenue is not YC's.</b> What individual YC companies earned is not public, so every company follows its profile's curve. The curves were set against published benchmarks: the first paying customer in months 4–6; a Strong company near $1M ARR (about 830k SEK a month) around month 36. ChartMogul finds 13% of SaaS companies reach $1M ARR within 3 years of first revenue and 25% within 5 (<a href="https://chartmogul.com/reports/saas-growth-the-odds-of-making-it/" target="_blank" rel="noopener">ChartMogul, 2025</a>). YC's own benchmark for a good company during the programme is 5–7% growth a week (<a href="https://paulgraham.com/growth.html" target="_blank" rel="noopener">Paul Graham</a>); the curves here are slower than that because a factory company has one or two people and no venture money.</p>
+      <h3>Imported companies</h3>
+      <p><b>Optimised plan</b> (top bar) loads the plan that came out best when 30,240 plans were each run through many futures on the factory's own odds (<i>data/optimise.js</i>). The search covers decisions only: how much to raise, how many companies to take in and when, when to review, how big the team is after the last cohort, and whether to raise again. Salaries, prices, growth and the odds stay as set. A plan counts only if it is wound up in at most 1 future in 10, fits the seats in the typical future and stays within what the team can support. The winner: 110 MSEK at the deck's price (200 MSEK before the money, so investors get 35.5%), called as 60 MSEK at the start and 50 MSEK in month 24; 10 companies in year one, 22 a year in years two and three, then none; the first review in month 8; and from month 49 two partners and one operator. In 1,500 futures the first investors' multiple after 8 years is 2.2× in the typical one, 1.2× in a bad one (1 in 10) and 3.6× in a good one, and the factory is wound up in 1%. It is the best plan under these assumptions, not a forecast: with the earlier estimate of the odds (35% succeed) the typical multiple is 1.7×, with YC's odds 3.2×.</p>
+      <p>The <i>data</i> folder has the 50 best-performing YC companies of each year 2018–2025 (<i>yc-2018.json</i> … <i>yc-2025.json</i>) and the best 50 of all of them (<i>yc-top50.json</i>), from the same directory. "Best" means: shut-down companies left out, YC's own Top Companies first, then by team size. The directory has no revenue or valuation, so team size stands in for scale. Each company gets a profile the same way as the default sample, with one change: younger companies have had less time to grow, so the team-size bars shrink with age (a company one year out of YC needs 8 people for Strong, not 51).</p>
+      <p><b>These lists hold only winners.</b> Nearly every company in them maps to Strong, so a factory filled from them shows what happens if every company turns out like YC's best, not what to expect. For realistic odds use the default sample or Draw companies.</p>
+      <h3>How companies are drawn</h3>
+      <ul><li>Each generated company draws its outcome: ${S.intake.success}% succeed, and ${S.intake.breakout}% of those are breakouts (Strong curve), the rest Average. Of the failures, ${S.intake.noTraction}% never find a customer (No customer); the rest find a few and stall (Weak).</li>
+      <li>Then luck: the company's customer numbers are multiplied by a factor that averages 1 and varies by about ±${S.intake.spread}%, and its milestones move by about a month either way.</li>
+      <li>Each company also draws what happens after a spin-off: how far it can grow, and whether and when it is sold or shuts down. These draws are stored with the company, so changing the odds on the Investors tab changes every company's fate at once.</li>
+      <li>The draw uses a fixed seed, so the same settings always give the same companies. Reroll luck draws a different set; the Economy tab shows ${FUT_N} such draws at once.</li></ul>
+      <h3>Value of the holdings</h3>
+      <ul><li>A running company is worth its annual revenue run rate (this month's revenue × 12) × ${S.val.multiple}, or ${krFull(S.val.preRevenue)} if that is higher. A stopped company is worth 0.</li>
+      <li>The factory's stake is its share of that: ${nf1.format(ownIn())}% for a company inside the factory, which is what the factory holds after a spin-off and its round (the founder can demand one, so the company is not valued above that while it waits), unless the company sets its own (Andrum 22% and ArcadeForge 42.5%, from their studio plans). It is a paper value. It becomes money when a spun-off company is sold (below).</li>
+      <li>Paid in by the factory = all of a company's losses the factory has covered, minus the profit share it has received.</li></ul>
+      <h3>Equity deals</h3>
+      <ul><li>Andrum and ArcadeForge are companies of their own that the factory invests in, not companies run inside it. The factory funds their losses for an agreed time and amount (Andrum: 18 months, up to 2.5M SEK; ArcadeForge: 18 months, up to 1.5M SEK), takes no share of their profit, and owns a stake (22% and 42.5%).</li>
+      <li>Their revenue and costs are not on the factory's books; only the funding is, on its own line. Losses after the funding ends are money the company has to find elsewhere: its editor shows how much.</li>
+      <li>Any company can be set up this way in its editor, under Deal.</li></ul>
+      <h3>Spin-offs and investors</h3>
+      <ul><li>A factory company whose monthly revenue reaches ${kr(S.spin.mrr)} spins off the next month (deck slide 15). From then on its revenue and costs leave the factory's books and it pays no profit share; the factory keeps ${S.spin.own}% of it, diluted by ${S.spin.dilution}% for the round it raises.</li>
+      <li>Of each factory company's profit, the cap table's ${S.investors.distPct}% is owed to the factory's owners. It is paid at the end of each year from the factory's own cash (not follow-on money) above ${S.investors.reserve} months of its costs, founders' profit share not counted; anything that cannot be paid stays owed.</li>
+      <li>Investors own ${S.investors.own}% of the factory. They get that share of each payout in cash, and that share of the factory's cash and stakes on paper. See the Investors tab.</li>
+      <li><b>After the spin-off</b> the company can grow past its factory ceiling (Max customers), up to ceiling × its <i>potential</i>, at ${S.spin.growth}% a month before churn. Potential is drawn per company from a power law set so that ${S.spin.tail10}% of spin-offs reach 10×: half stay under ${nf1.format(Math.pow(2, -1 / Math.log10(Math.max(0.0001, Math.min(0.9, S.spin.tail10 / 100)))))}×, and none pass ${S.spin.maxPotential}×. Each time its revenue triples it raises another round and the factory's stake shrinks by ${S.spin.later}%.</li>
+      <li><b>Sales.</b> Every year after its spin-off a company has a ${S.exit.rate}% chance of being sold or listed and a ${S.exit.fail}% chance of shutting down; whichever is drawn first happens. A sale pays the factory its stake × the company's value. That money is not part of the factory's result; ${S.exit.payout}% of it is owed to the cap table and paid like the profit share.</li>
+      <li><b>Follow-on round.</b> ${S.raise.on ? 'When cash covers less than ' + S.raise.trigger + ' months of the average loss of the last six months, the factory raises ' + S.raise.months + ' months of that loss from new investors, at ' + S.raise.premium + '% of its value in the model (cash + stakes). The new investors\' share is the amount ÷ (that value + the amount), and everyone who owned the factory before is diluted by it. If planned capital is still to come, only the bridge to it is raised, and no round is raised before the first capital is in. Follow-on money is never paid out to owners: payouts, the gap and "first round runs out" are what they would be without rounds if the shortfall were carried at no cost.' : 'Switched off: no second investment into the factory is planned. The first month the factory cannot pay its costs is its last: it is wound up. Companies inside it are closed, companies that had not started never do, and its stakes (spun-off companies, equity deals and what a buyer pays for the companies inside) are sold for ' + F.windUpOf(S).recover + '% of their value in the model. Unpaid bills are settled first and the owners share what is left. Spun-off companies go on without the factory, so their founders keep their part. "Lowest cash" and "Capital gap" still show what the plan would have needed: they come from the same run with the shortfall carried at no cost.'} "First round runs out" and "Capital gap" always describe the planned capital alone.</li>
+      <li><b>Investors' numbers.</b> Cash back = their share of every payout, at their share at the time. Paper value = their share × (the factory's cash + its stakes). Total multiple = (cash back + paper value) ÷ money in. IRR treats the paper value at the end as if it were sold then.</li>
+      <li><b>Founders' numbers.</b> Salary for every month the company runs, the founder's share of profit while inside the factory, and after a spin-off the founder's part of the company (${100 - S.spin.own}%, diluted by the same rounds as the factory): cash if it was sold, paper if not. Compared with ${kr(S.founder.altSalary)} a month in a job for the same months.</li></ul>
+      <h3>Tails and exits: what YC's whole directory shows</h3>
+      <p>Fifty companies say nothing reliable about the rare big winner or about how often a stake is ever sold, so those two settings come from all of YC's companies (<i>data/yc-calibration.json</i>, built by <i>data/build_yc.py</i>, ${F.YC_CALIBRATION.asOf}). Team size stands in for size.</p>
+      <table class="t"><tr><th>Batches</th><th>Companies</th><th>Reached 51+ people</th><th>Of those, 10× that size</th><th>Reached 20+ people</th><th>Of those: sold or listed</th><th>shut down</th><th>still private</th></tr>
+      ${F.YC_CALIBRATION.groups.map(g => `<tr><td>${g.batches}</td><td>${g.companies}</td><td>${g.strong} (${g.strongPct}%)</td><td><b>${g.tail10}%</b></td><td>${g.sized}</td><td><b>${g.sold}%</b></td><td>${g.shut}%</td><td>${g.private}%</td></tr>`).join('')}</table>
+      <ul><li>The share at 10× grows as batches age: the tail keeps filling in for a decade. A power law fitted to the 2018–2019 batches predicts 11% at 10× for 2020–2021, which show 3% so far. The setting of ${S.spin.tail10}% is the middle; the sensitivity charts try 3% and 17%.</li>
+      <li>29% sold or listed after about seven years at size is roughly 5% a year, and 9% shut down is roughly 1.5% a year. Six in ten are still private a decade on: most of a portfolio's value stays on paper for a long time.</li>
+      <li>The factory's ceiling for a Strong company (${fmtN(S.profiles.strong.maxUsers)} customers, about ${kr(S.profiles.strong.maxUsers * S.profiles.strong.price * 12)} a year) is a smaller company than YC's 51 people, so "10× the ceiling" asks less than "10× YC's bar". That is the allowance for factory companies not being YC companies.</li></ul>
+      <h3>The possible futures</h3>
+      <ul><li>The companies are drawn again ${FUT_N} times with other seeds. Real companies and all settings stay.</li>
+      <li>In each future the success rate itself is drawn around the one set (±${S.intake.shared}%), because the factory's true rate is not known. Without that, every future would have nearly the same number of winners and the ranges would be too narrow.</li>
+      <li>A range is the 10th to the 90th percentile: 8 futures in 10. "Typical" is the median.</li>
+      <li>The sensitivity charts move one assumption at a time to a low and a high value and compare the typical future, using ${SENS_N} futures drawn with the same seeds for both.</li></ul>
+      <h3>What this model can and cannot tell you</h3>
+      <ul><li><b>Costs and runway</b> rest on salaries, headcount and rules you decide. Those numbers are as good as your plan.</li>
+      <li><b>Revenue</b> rests on customer curves and prices that are judgement, checked against benchmarks but not against the factory's own companies, because there are none yet. Treat single numbers as one possible future and read the ranges.</li>
+      <li><b>It gets better with data.</b> Enter each company's actual customers in its editor as they come in and re-plan from them; when a few companies have a year behind them, set the success rate and the profile curves from what they did.</li></ul>
+      <h3>When a company is stopped</h3>
+      <ul><li>No customer after ${S.rules.noCustomer} months.</li><li>Revenue below ${krFull(S.rules.reviewMrr)} a month at the review in company month ${S.rules.reviewMonth}.</li><li>A month entered in the table's Stop column.</li>
+      <li>The factory then pays ${S.rules.windDown} month(s) of salary as notice, and nothing after.</li></ul>
+      <h3>Worked example with your numbers</h3>
+      <p>A one-person company costs ${krFull(N.perCo)} a month. At the Average profile's ${Math.round(N.margin * 100)}% gross margin it covers itself at ${krFull(N.coBreakEvenMrr)} revenue (${krFull(N.perCo)} ÷ ${Math.round(N.margin * 100)}%).</p>
+      </div>
+      <div class="card"><h3>Checks</h3><p class="sub">Each total is calculated two different ways and compared. All should be green.</p><ul class="checks">
+      ${F.checks(RES).map(c => `<li class="${c.ok ? 'ok' : 'bad'}">${esc(c.text)}</li>`).join('')}</ul>
+      <p class="sub" style="margin-top:12px">To check by hand, download the month-by-month CSV on the Economy tab.</p></div></div>`;
+  },
+};
+
+// ---------- holdings
+const FUT_VIEWS = {};   // blocks that show the many futures, redrawn when new ones arrive
+const x1 = v => nf1.format(v) + '×', x2 = v => (Math.abs(v) < 0.995 ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(v) : nf1.format(v)) + '×';
+const pc = v => Math.round(v * 100) + '%', pc1 = v => v == null ? '–' : (v >= 0 ? '' : '−') + nf1.format(Math.abs(v) * 100) + '%';
+const span3 = (a, f) => f(a[0]) + ' – ' + f(a[2]);
+views.investors = function () {
+  const V = F.valuation(RES, S), I = F.investorReturns(RES, S, V), e = I.end, H_ = H(), own = Math.round(I.own * 100), s = RES.summary;
+  const spun = RES.companies.filter(t => t.spunAt), sold = RES.companies.filter(t => t.soldAt), years = [];
+  for (let y = 1; (y - 1) * 12 < H_; y++) {
+    const a = (y - 1) * 12 + 1, b = Math.min(H_, y * 12), ms = RES.months.slice(a - 1, b), im = I.months[b - 1], sum = k => ms.reduce((t, x) => t + x[k], 0);
+    years.push({ label: cal(a).slice(-4) === cal(b).slice(-4) ? cal(b).slice(-4) : cal(a).slice(-4) + '–' + cal(b).slice(-2), earned: sum('capTable'), exits: sum('exits'), raised: sum('raised'), paid: sum('dist'), toInv: ms.reduce((t, x, k) => t + I.months[a - 1 + k].toInv, 0), owed: ms[ms.length - 1].owed, cash: ms[ms.length - 1].cash, im });
+  }
+  const cum = k => { let a = 0; return RES.months.map(x => (a += x[k])); };
+  return `<div class="tiles">
+    ${tile('Investors put in', kr(e.paidIn), 'for ' + own + '% of the factory')}
+    ${tile('Cash back', kr(e.cashBack), 'by ' + cal(H_) + ' · ' + x2(e.dpi) + ' of the money in' + (I.firstPayout ? ' · first in ' + cal(I.firstPayout) : ''), !e.cashBack)}
+    ${tile('Paper value', kr(e.paper), nf1.format(e.own * 100) + '% of the factory\'s cash and stakes, ' + cal(H_), e.paper < e.paidIn)}
+    ${tile('Total multiple', x2(e.tvpi), (I.tvpiOne ? 'passes 1× in ' + cal(I.tvpiOne) : 'below 1× within ' + S.years + ' yrs') + ' · cash + paper', e.tvpi < 1)}
+    ${tile('IRR', pc1(I.irr), 'a year, if sold at paper value at the end', I.irr != null && I.irr < 0)}
+    ${tile('Share of the factory', nf1.format(e.own * 100) + '%', s.raises.length ? 'from ' + own + '%, after ' + s.raises.length + ' follow-on round' + (s.raises.length > 1 ? 's' : '') : S.raise.on ? 'no follow-on round needed' : 'no second round', e.own < I.own)}
+  </div>
+  ${s.woundUpAt ? `<div class="warn">The factory runs out of money in <b>${cal(s.woundUpAt)}</b>, <b>${kr(s.capitalNeed)}</b> short of what this plan needs, and no second investment is planned. It is wound up that month: its stakes are sold for ${F.windUpOf(S).recover}% of their value (${kr(s.totals.liquidation)}) and the owners share what is left after the bills (${kr(s.totals.windUp)}). The figures on this page stop there. Take in fewer companies or spend less until the gap is gone: the Economy tab shows what moves it most.</div>` : ''}
+  ${S.years <= 6 ? `<div class="warn">This is a ${S.years}-year view. Sales of spun-off companies, the main source of cash back, mostly fall later. Set <b>Years to model</b> to 8 or more in the side panel to see them.</div>` : ''}
+  <div class="grid">
+    <figure class="card wide-f"><h3>Across ${FUT_N} possible futures</h3><p class="sub">The tiles above are one future: the companies in the list. Here the companies are drawn again ${FUT_N} times, and in each future the factory's true success rate is drawn around the one set. A range covers 8 futures in 10: one in ten ends below it, one in ten above.</p><div data-fut="inv">${FUT_VIEWS.inv()}</div></figure>
+    ${plot('inv', { title: 'What investors have, this scenario', sub: 'Cash received and the paper value of their share. The dashed line is what they put in. Paper value counts the factory\'s cash, so it falls while the factory spends.', stack: [{ label: 'Cash received', color: 'var(--c3)', values: I.months.map(x => x.cashBack) }, { label: 'Paper value', color: 'var(--c1)', values: I.months.map(x => Math.max(0, x.paper)) }], lines: [{ label: 'Put in', color: 'var(--text3)', dash: true, values: I.months.map(x => x.paidIn) }], fmt: v => nf0.format(v / 1e6) + 'M', tipFmt: kr, total: true })}
+    ${plot('inv2', { title: 'Money for the cap table, this scenario', sub: 'What is owed to the factory\'s owners (their ' + S.investors.distPct + '% of product profit and ' + S.exit.payout + '% of money from sold stakes) and what has been paid. Investors get their share of each payout.', lines: [{ label: 'Owed, not yet paid', color: 'var(--c4)', values: col('owed') }, { label: 'Paid out so far', color: 'var(--c3)', values: cum('dist') }, { label: 'Stakes sold so far', color: 'var(--c5)', dash: true, values: cum('exits') }], fmt: v => nf1.format(v / 1e6) + 'M', tipFmt: kr })}
+    <figure class="card wide-f"><h3>Year by year, this scenario</h3><p class="sub">Payouts happen at the end of each year, from cash above ${S.investors.reserve} months of costs. Share, paper value and multiple are at the end of the year.</p>
+      <table class="t"><tr><th>Year</th><th>Profit share earned</th><th>Stakes sold</th><th>Follow-on round</th><th>Paid to cap table</th><th>To investors</th><th>Owed after payout</th><th>Factory cash</th><th>Investors' share</th><th>Paper value</th><th>Cash back so far</th><th>Total multiple</th></tr>
+      ${years.map(y => `<tr><td>${y.label}</td><td>${kr(y.earned)}</td><td>${y.exits ? kr(y.exits) : '–'}</td><td>${y.raised ? kr(y.raised) : '–'}</td><td>${kr(y.paid)}</td><td><b>${kr(y.toInv)}</b></td><td>${kr(y.owed)}</td><td class="${y.cash < 0 ? 'neg' : ''}">${kr(y.cash)}</td><td>${nf1.format(y.im.own * 100)}%</td><td>${kr(y.im.paper)}</td><td>${kr(y.im.cashBack)}</td><td>${x2(y.im.tvpi)}</td></tr>`).join('')}</table></figure>
+    <figure class="card wide-f"><h3>What the multiple depends on most</h3><p class="sub">Each assumption moved to a low and a high value, one at a time, in ${SENS_N} futures. The bar shows where the first investors' total multiple lands in the typical future after ${S.years} years. Longest bars first.</p><div data-sens="tvpi">${sensHtml('tvpi')}</div></figure>
+    <figure class="card wide-f"><h3>What investors get, and how it is modelled</h3><div class="prose">
+      <p><b>1. ${own}% of the factory</b> for ${kr(e.paidIn)} (deck slide 19). Its value is the factory's cash plus its stakes in companies, valued on the Holdings tab at ${S.val.multiple}× revenue. On day one it is ${own}% of the cash, ${kr(I.months[0].paper)}: the ${kr(I.months[0].paidIn)} buys a share of a ${kr(I.months[0].paidIn / Math.max(0.01, I.own))} valuation, and the difference is the bet on what the team builds. The multiple passes 1× when the stakes have grown enough to make that bet good.</p>
+      <p><b>2. Cash from product profit</b> (slides 15 and 20). ${S.investors.distPct} of every 100 kronor of profit from companies inside the factory goes to the cap table, shared by owners, so investors get ${nf1.format(S.investors.distPct * e.own)} of every 100. Only profitable companies inside the factory pay it: equity deals (Andrum, ArcadeForge) keep their profit, and spun-off companies stop paying when they leave. It is paid once a year from cash above ${S.investors.reserve} months of costs. This is the small part of the return.</p>
+      <p><b>3. Spin-offs.</b> A company that reaches ${kr(S.spin.mrr)} a month leaves the factory: the factory keeps ${S.spin.own}%, diluted to ${nf1.format(V.spunOwn * 100)}% by the round it raises. With its own money and team it can grow past what one person in the factory could run; how far is drawn per company from a power law (${S.spin.tail10}% of spin-offs grow 10× past their factory ceiling). Every later round dilutes the stake by ${S.spin.later}%. ${spun.length ? spun.length + ' compan' + (spun.length === 1 ? 'y spins' : 'ies spin') + ' off in this scenario: ' + spun.map(t => esc(t.name) + ' (' + cal(t.spunAt) + (t.potential > 1.05 ? ', up to ' + nf1.format(t.potential) + '× its ceiling' : '') + ')').join(', ') + '.' : 'None reaches it in this scenario.'}</p>
+      <p><b>4. Sales.</b> Each year a spun-off company has a ${S.exit.rate}% chance of being sold or listed and a ${S.exit.fail}% chance of shutting down, the rates seen among YC companies of that size. A sale turns the factory's stake into cash at ${S.val.multiple}× revenue; ${S.exit.payout}% of it is owed to the cap table, and is paid once the factory's own cash is above the reserve. Until then it funds the factory${RES.summary.owedAtEnd > 1 ? ' (' + kr(RES.summary.owedAtEnd) + ' is still owed at the end here)' : ''}. ${sold.length ? 'Sold in this scenario: ' + sold.map(t => esc(t.name) + ' in ' + cal(t.soldAt) + ' (' + kr(t.exitCash[t.soldAt]) + ' to the factory)').join(', ') + '.' : 'No company is sold within these ' + S.years + ' years in this scenario.'} At these rates most stakes are still unsold after ten years, so most of the return stays on paper for a long time.</p>
+      <p><b>5. A follow-on round.</b> ${S.raise.on ? (s.raises.length ? 'The first round does not last: ' + s.raises.map(x => 'in ' + cal(x.m) + ' the factory raises ' + kr(x.amount) + ' at a ' + kr(x.pre) + ' valuation, and the new investors get ' + Math.round(x.sold * 100) + '%').join('; ') + '. The first investors go from ' + own + '% to ' + nf1.format(e.own * 100) + '%. If they take their part of the round they keep their share, for ' + kr(s.raises.reduce((a, x) => a + x.amount, 0) * I.own) + ' more.' : 'None is needed in this scenario.') + ' The round is priced at ' + S.raise.premium + '% of the factory\'s value in the model, which is far below the first round\'s price; a higher price means less dilution.' : 'None is planned: the factory has to live on the first round, and the first investors keep their ' + own + '%. ' + (s.cashOut ? 'In this scenario the money runs out in ' + cal(s.cashOut) + ', ' + kr(s.capitalNeed) + ' short, and the factory is wound up that month, so the plan has to change before then.' : 'In this scenario the first round lasts the whole period, with ' + kr(s.minCash) + ' left at the lowest point (' + cal(s.minCashMonth) + ').') + ' Switch the round on in the side panel to see what raising would cost instead.'}</p>
+      <p><b>6. A first look</b> at every company that graduates (slide 20): the right to invest in spin-off rounds before others. It can be worth a lot, but it is an option to invest more, not a return on this money, so it is not counted here.</p>
+      <p class="sub">Not counted: tax, the cost of selling, and investors selling their share of the factory itself. Paying out while the factory has accumulated losses may need distributable equity under the Swedish Companies Act (ABL); check with an accountant how the share premium from the raise is treated.</p></div></figure>
+  </div>`;
+};
+FUT_VIEWS.inv = function () {
+  const { f, stale } = futuresNow();
+  if (!f) return '<p class="sub">Calculating…</p>';
+  const v = f.inv, binLabel = b => b.lo === 0 ? 'below ' + b.hi + '×' : isFinite(b.hi) ? b.lo + '–' + b.hi + '×' : b.lo + '× or more';
+  return `<div style="${stale ? 'opacity:.5' : ''}"><div class="tiles" style="margin:0 0 10px">
+    ${tile('Total multiple, typical', x2(v.tvpi[1]), span3(v.tvpi, x2) + ' in 8 of 10 · after ' + S.years + ' yrs', v.tvpi[1] < 1)}
+    ${tile('Money back or more', pc(v.pTvpi[1]), 'of futures, cash + paper', v.pTvpi[1] < 0.5)}
+    ${tile('2× or more', pc(v.pTvpi[2]), '3× or more: ' + pc(v.pTvpi[3]) + ' · 5×: ' + pc(v.pTvpi[5]))}
+    ${tile('Cash back, typical', x2(v.dpi[1]), span3(v.dpi, x2) + ' in 8 of 10 · any cash in ' + pc(v.pDpi.any), v.dpi[1] < 0.01)}
+    ${tile('IRR, typical', pc1(v.irr[1]), span3(v.irr, pc1) + ' in 8 of 10', v.irr[1] < 0)}
+    ${S.raise.on ? tile('Share at the end', nf1.format(f.own[1] * 100) + '%', span3(f.own, x => nf1.format(x * 100) + '%') + ' · follow-on ' + span3(f.raised, kr))
+      : tile('Runs out of money', pc(f.pCashOut), 'of futures, wound up' + (f.gap[1] ? ' · typically ' + kr(f.gap[1]) + ' short' : f.gap[2] ? ' · ' + kr(f.gap[2]) + ' short in a bad one' : ''), f.pCashOut > 0.2)}</div>
+    <div class="grid" style="margin:0"><div><table class="t"><tr><th>Total multiple after ${S.years} years</th><th>Share of futures</th></tr>
+      ${v.hist.map(b => `<tr><td>${binLabel(b)}</td><td><span class="bar" style="width:${Math.round(b.p * 260)}px;background:${b.hi <= 1 ? 'var(--c2)' : 'var(--c3)'}"></span>${pc(b.p)}</td></tr>`).join('')}</table></div>
+    <div><table class="t"><tr><th>End of year</th><th>Cash back so far ÷ money in<small style="display:block;font-weight:400">low · typical · high</small></th><th>Total multiple<small style="display:block;font-weight:400">low · typical · high</small></th></tr>
+      ${v.byYear.map(y => `<tr><td>${y.y}</td><td>${y.dpi.map((q, k) => k === 1 ? '<b>' + x2(q) + '</b>' : x2(q)).join(' · ')}</td><td>${y.tvpi.map((q, k) => k === 1 ? '<b>' + x2(q) + '</b>' : x2(q)).join(' · ')}</td></tr>`).join('')}</table></div></div>
+    ${stale ? '<p class="sub">Updating…</p>' : ''}</div>`;
+};
+
+// ---------- founders
+const OUTCOME = { none: 'Stopped without a customer', review: 'Stopped at the review', closed: 'Closed when the factory ran out of money', running: 'Still inside the factory', spun: 'Spun off, still held', sold: 'Spun off and sold', failed: 'Spun off, then shut down', all: 'All founders' };
+function founderTable(A) {
+  const k = v => kr(v).replace(' SEK', '');
+  const row = b => `<tr${b.key === 'all' ? ' style="font-weight:600"' : b.n ? '' : ' class="dim"'}><td style="white-space:nowrap">${OUTCOME[b.key]}</td><td style="white-space:nowrap"><span class="bar" style="width:${Math.round(b.share * 50)}px"></span>${b.n ? (b.share < 0.005 ? '<1%' : pc(b.share)) : '–'}</td><td>${b.n ? Math.round(b.months) : '–'}</td><td>${b.n ? k(b.salary) : '–'}</td><td>${b.n ? k(b.profit) : '–'}</td><td>${b.cash ? k(b.cash) : '–'}</td><td>${b.paper ? k(b.paper) : '–'}</td><td>${b.n ? k(b.job) : '–'}</td><td class="${b.gain < 0 ? 'neg' : 'pos'}">${b.n ? k(b.gain) : '–'}</td><td style="white-space:nowrap">${b.n ? k(b.range[0]) + ' to ' + k(b.range[2]) : '–'}</td><td>${b.n ? pc(b.ahead) : '–'}</td></tr>`;
+  return `<div class="tablewrap"><table class="t"><tr><th>Outcome</th><th>Founders</th><th>Months</th><th>Salary</th><th>Profit share</th><th>Equity sold</th><th>Equity on paper</th><th>A job instead</th><th>Ahead by, average</th><th>8 in 10 between</th><th>Ahead</th></tr>
+    ${A.by.map(row).join('')}${row(A.all)}</table></div><p class="sub" style="margin:6px 0 0">Amounts in SEK, totals over the period. Ahead = share of these founders who end up with more than the job would have paid.</p>`;
+}
+FUT_VIEWS.founders = function () {
+  const { f, stale } = futuresNow();
+  if (!f || !f.founders) return '<p class="sub">Calculating…</p>';
+  const A = f.founders, by = k => A.by.find(x => x.key === k), eq = by('spun').share + by('sold').share + by('failed').share;
+  return `<div style="${stale ? 'opacity:.5' : ''}"><div class="tiles" style="margin:0 0 10px">
+    ${tile('Come out ahead of a job', pc(A.all.ahead), 'of founders, over ' + S.years + ' yrs', A.all.ahead < 0.5)}
+    ${tile('The typical founder', kr(A.all.range[1]), 'against a job; half do better, half worse', A.all.range[1] < 0)}
+    ${tile('The average founder', kr(A.all.gain), 'pulled up by the few with equity')}
+    ${tile('Get equity', pc(eq), 'reach a spin-off')}
+    ${tile('Stopped in year one', pc(by('none').share + by('review').share), 'and give up about ' + kr(-(by('none').gain * by('none').n + by('review').gain * by('review').n) / Math.max(1, by('none').n + by('review').n)), true)}</div>
+    ${founderTable(A)}${stale ? '<p class="sub">Updating…</p>' : ''}</div>`;
+};
+views.founders = function () {
+  const now = F.founderSummary(F.founders(RES, S)), SP = S.spin;
+  return `${S.years <= 6 ? `<div class="warn">This is a ${S.years}-year view. A company started in year ${S.years - 1} has had little time, so most founders still look behind a job, and spin-offs have barely begun. Set <b>Years to model</b> to 8 or more (Economy or Investors side panel) for the fuller picture.</div>` : ''}<div class="grid">
+    <figure class="card wide-f"><h3>What a founder gets, across ${FUT_N} possible futures</h3><p class="sub">Every founder of a company drawn in ${FUT_N} futures, grouped by how the company ended up after ${S.years} years. One founder per company; people hired later are employees. Money is the total over the period, before tax. A founder is ahead of a job when salary, profit share and equity together beat ${kr(S.founder.altSalary)} a month for the same months.</p><div data-fut="founders">${FUT_VIEWS.founders()}</div></figure>
+    <figure class="card wide-f"><h3>In this scenario</h3><p class="sub">The ${now.n} founders of the companies in the list.</p>${founderTable(now)}</figure>
+    <figure class="card wide-f"><h3>The deal, and what the numbers say</h3><div class="prose">
+      <p><b>While the company is inside the factory</b> the founder is paid ${kr(S.newCompany.salary)} a month and gets ${100 - S.factoryShare}% of the company's profit (deck slide 15). The founder owns no shares yet.</p>
+      <p><b>At a spin-off</b>, when revenue reaches ${kr(SP.mrr)} a month, the founder gets ${100 - SP.own}% of the company (slides 24 and 27). The Series A dilutes that to ${nf1.format((100 - SP.own) * (1 - SP.dilution / 100))}%, and later rounds further. This is where nearly all the founder's upside is, and it is on paper until the company is sold.</p>
+      <p><b>What a founder gives up</b> is the gap to a job: ${kr(Math.max(0, S.founder.altSalary - S.newCompany.salary))} a month at ${kr(S.founder.altSalary)}. A founder whose company is stopped in the first year loses a few months of that gap, which is a small, known cost. A founder whose company keeps running inside the factory without reaching a spin-off depends on the profit share to make up the gap.</p>
+      <p><b>What to watch.</b> If few founders come out ahead of a job, the deal attracts people who believe they are the exception. Raising the salary costs the factory cash every month for every company; a bigger profit share or an earlier spin-off costs only when a company works. Try both in the side panel and compare this page with the Economy tab.</p>
+      <p class="sub">Not counted: tax, the value of what a founder learns, and Andrum and ArcadeForge, whose founders have their own terms. The same pay is assumed after a spin-off.</p></div></figure>
+  </div>`;
+};
+views.holdings = function () {
+  const V = F.valuation(RES, S), r = V.months[cur - 1], end = V.months[V.months.length - 1], rows = V.at(cur).filter(x => x.started);
+  const cap = S.capital.reduce((a, k) => a + (+k.amount || 0), 0), live = rows.filter(x => x.value > 0).sort((a, b) => b.value - a.value);
+  const top = live.slice().sort((a, b) => b.stake - a.stake).slice(0, 3).reduce((a, x) => a + x.stake, 0), PC = { strong: 'var(--c3)', average: 'var(--c1)', weak: 'var(--c2)', none: 'var(--mute)' };
+  const firstOver = f => { const x = V.months.find(f); return x ? cal(x.m) : never(); };
+  return `<div class="tiles">
+    ${tile("Factory's stake", kr(r.stake), cal(cur) + ': ' + (r.total ? Math.round(r.stake / r.total * 100) : Math.round(V.own * 100)) + '% of ' + kr(r.total) + ' on average')}
+    ${tile('Stake at end', kr(end.stake), cal(end.m))}
+    ${tile('Paid into companies', kr(r.paidIn), 'net losses covered so far', r.paidIn > r.stake)}
+    ${tile('Stake ÷ capital in', cap ? nf1.format(r.stake / cap) + '×' : '–', 'of ' + kr(cap) + ' raised')}
+    ${tile('Stake passes capital', firstOver(x => cap && x.stake >= cap), 'first month')}
+    ${tile('Top 3 share', r.stake ? Math.round(top / r.stake * 100) + '%' : '–', 'of the stake · ' + live.length + ' companies with value')}
+  </div>
+  <div class="grid">
+    ${plot('val', { title: "Factory's stake over time", sub: 'Areas are the stake by profile; the dashed line is the capital put in. The stake is a paper value: it turns into money when a spun-off company is sold (Investors tab).', stack: F.PROFILE_KEYS.filter(k => k !== 'none').map(k => ({ label: S.profiles[k].name, color: PC[k], values: V.months.map(x => x.prof[k] || 0) })), lines: [{ label: 'Capital in', color: 'var(--text3)', dash: true, values: RES.months.map((x, i) => RES.months.slice(0, i + 1).reduce((a, y) => a + y.capital, 0)) }], fmt: v => nf0.format(v / 1e6) + 'M', tipFmt: kr, total: true })}
+    ${plot('val2', { title: 'Stake against cash', sub: 'What the factory has in the bank and what its stakes are worth on paper.', stack: [{ label: 'Cash', color: 'var(--c1)', values: col('cash').map(v => Math.max(0, v)) }, { label: 'Stakes', color: 'var(--c3)', values: V.months.map(x => x.stake) }], fmt: v => nf0.format(v / 1e6) + 'M', tipFmt: kr, total: true })}
+    <figure class="card wide-f"><h3>Holdings · ${cal(cur)}</h3><p class="sub">Every company started so far, most valuable first. Move the timeline to see another month. <b>Factory owns</b> is the factory's part of the company (set per company in its editor; ${Math.round(V.own * 100)}% unless set). <b>Share of portfolio</b> is how much of the factory's total stake this company makes up, so with many companies most are small. Paid in is net: below zero means the company has already sent the factory more profit than its losses cost. For an equity deal it is the funding the factory has put in.</p>
+      <table class="t"><tr><th>Company</th><th>Profile</th><th>ARR</th><th>Company value</th><th>Factory owns</th><th>Factory stake</th><th>Net paid in</th><th>Share of portfolio</th></tr>
+      ${live.concat(rows.filter(x => !x.value)).map(x => `<tr class="${x.value ? '' : 'dim'}"><td>${esc(x.name)}${x.stopped ? ' <span class="neg">stopped</span>' : ''}${x.spun ? ' <span class="sub">spun off' + (x.potential > 1.05 ? ', can reach ' + nf1.format(x.potential) + '× its ceiling' : '') + '</span>' : ''}${x.sold ? ' <span class="pos">sold for ' + kr(x.proceeds) + '</span>' : ''}${x.failed ? ' <span class="neg">shut down</span>' : ''}</td><td>${esc(S.profiles[x.profile] ? S.profiles[x.profile].name : x.profile)}</td><td>${x.arr ? kr(x.arr) : '–'}</td><td>${x.value ? kr(x.value) : '–'}</td><td${x.ownSet ? '' : ' class="dim"'}>${nf1.format(x.own * 100)}%</td><td><b>${x.stake ? kr(x.stake) : '–'}</b></td><td class="${x.paid > 0 ? '' : 'pos'}">${kr(x.paid)}</td><td><span class="bar" style="width:${Math.max(x.share ? 1 : 0, x.share * 120)}px"></span>${x.share ? (x.share < 0.01 ? '<1%' : Math.round(x.share * 100) + '%') : ''}</td></tr>`).join('')}</table></figure>
+  </div>`;
+};
+
+// ---------- many possible futures (computed shortly after the last change, so typing stays fast)
+const FUT_N = 200, SENS_N = 100;
+let futCache = { key: null, res: null }, futTimer = null;
+function futKey() { return JSON.stringify([S.intake, S.profiles, S.rules, S.newCompany, S.partners, S.staff, S.capital, S.fixed, S.factoryShare, S.loadPct, S.years, S.spin, S.exit, S.raise, S.val, S.investors, S.founder, S.companies.filter(c => c.keep)]); }
+// The futures for the current settings, or the last ones while new ones are on their way. Every block that shows them is redrawn when they arrive.
+function futuresNow() {
+  const k = futKey();
+  if (futCache.key !== k) { clearTimeout(futTimer); futTimer = setTimeout(() => { futCache = { key: k, res: F.futures(S, FUT_N) }; document.querySelectorAll('[data-fut]').forEach(el => { el.innerHTML = FUT_VIEWS[el.dataset.fut](); }); const el = $('#futures'); if (el) el.innerHTML = futuresHtml(); }, 300); }
+  return { f: futCache.res, stale: futCache.key !== k };
+}
+function futuresHtml() {
+  const { f, stale } = futuresNow();
+  if (!f) return '<p class="sub">Calculating…</p>';
+  const p = v => Math.round(v * 100) + '%', mo = m => isFinite(m) ? cal(m) : 'never';
+  return `<div class="tiles" style="margin:0;${stale ? 'opacity:.5' : ''}">
+    ${tile(S.raise.on ? 'First round runs out' : 'Runs out of money', p(f.pCashOut), S.raise.on ? 'of futures' : 'of futures, and is wound up', f.pCashOut > 0.2)}
+    ${tile('Capital gap', f.gap[2] ? kr(f.gap[2]) : 'none', f.gap[2] ? 'in a bad future (1 in 10); typical ' + (f.gap[1] ? kr(f.gap[1]) : 'none') : 'even in a bad future (1 in 10)', f.gap[1] > 0)}
+    ${tile('Factory profitable', mo(f.breakEven[1]), 'typical; ' + mo(f.breakEven[0]) + ' – ' + mo(f.breakEven[2]) + ' in 8 of 10')}
+    ${tile('Companies that succeed', p(f.success[1]), p(f.success[0]) + ' – ' + p(f.success[2]) + ' in 8 of 10')}
+    ${tile('Spun off', f.spun[1], f.spun[0] + ' – ' + f.spun[2] + ' in 8 of 10 · sold: ' + f.sold[0] + ' – ' + f.sold[2])}</div>
+    <p class="sub" style="margin:8px 0 0">The capital gap is what the first round alone falls short by. Companies that succeed = drawn companies still running at the end of the period (not stopped by a rule), out of all drawn companies started. Andrum and ArcadeForge are not counted. Luck can lift a weak company over the review bar or push an average one under it.${stale ? ' Updating…' : ''}</p>`;
+}
+
+// ---------- what the result depends on most: every assumption moved low and high, one at a time, in the background
+let sensCache = { key: null, res: null, pending: null, done: 0, of: 0 }, sensJob = 0;
+function sensStart() {
+  const k = futKey();
+  if (sensCache.key === k || sensCache.pending === k) return;
+  const job = ++sensJob, snap = JSON.parse(JSON.stringify(S)), ds = F.drivers(snap), rows = [];
+  let base = null, i = -1, half = null;
+  sensCache.pending = k; sensCache.done = 0; sensCache.of = ds.length * 2 + 1;
+  const redraw = () => document.querySelectorAll('[data-sens]').forEach(el => { el.innerHTML = sensHtml(el.dataset.sens); });
+  const step = () => {
+    if (job !== sensJob) return;
+    if (i < 0) { base = F.sensitivityOf(snap, null, SENS_N); i++; }
+    else if (!half) half = F.sensitivityOf(snap, ds[i], SENS_N, 'lo');
+    else { rows.push(Object.assign(half, F.sensitivityOf(snap, ds[i], SENS_N, 'hi'))); half = null; i++; }
+    sensCache.done++;
+    if (i < ds.length) { const el = document.querySelector('[data-sens] .progress'); if (el) el.textContent = 'Calculating… ' + Math.round(sensCache.done / sensCache.of * 100) + '%'; setTimeout(step, 0); }
+    else { sensCache = { key: k, res: { base, rows }, pending: null, done: 0, of: 0 }; redraw(); }
+  };
+  setTimeout(step, 400);
+}
+// A tornado chart: one bar per assumption from its low-value result to its high-value result, longest first. The line is the result as set.
+function sensHtml(metric) {
+  sensStart();
+  const R = sensCache.res, stale = sensCache.key !== futKey();
+  if (!R) return '<p class="sub progress">Calculating…</p>';
+  const money = metric === 'minCash', fmt = money ? v => nf0.format(v / 1e6) + 'M' : v => nf1.format(v) + '×', base = R.base[metric];
+  const rows = R.rows.map(x => ({ label: x.label, lo: x.lo[metric], hi: x.hi[metric], loL: x.lo.label, hiL: x.hi.label })).sort((a, b) => Math.abs(b.hi - b.lo) - Math.abs(a.hi - a.lo));
+  let min = base, max = base; for (const x of rows) { min = Math.min(min, x.lo, x.hi); max = Math.max(max, x.lo, x.hi); }
+  if (money) { min = Math.min(min, 0); max = Math.max(max, 0); }
+  if (max === min) max = min + 1;
+  const W3 = 1000, left = 410, right = 170, rowH = 22, top = 18, pw = W3 - left - right, xs = v => left + (v - min) / (max - min) * pw, height = top + rows.length * rowH + 6;
+  let g = `<line x1="${xs(base)}" x2="${xs(base)}" y1="${top - 4}" y2="${height - 4}" stroke="var(--text2)"/><text x="${xs(base)}" y="10" text-anchor="middle">as set: ${fmt(base)}</text>`;
+  if (money && min < 0 && max > 0) g += `<line x1="${xs(0)}" x2="${xs(0)}" y1="${top - 4}" y2="${height - 4}" stroke="var(--crit)" stroke-dasharray="3 3"/>`;
+  rows.forEach((x, k) => {
+    const y = top + k * rowH, a = Math.min(x.lo, x.hi), b = Math.max(x.lo, x.hi), worse = x.lo <= x.hi ? x.loL : x.hiL, better = x.lo <= x.hi ? x.hiL : x.loL;
+    g += `<text x="${left - 168}" y="${y + 14}" text-anchor="end" style="fill:var(--text)">${esc(x.label)}</text>`;
+    g += `<rect x="${xs(a)}" y="${y + 4}" width="${Math.max(1, xs(Math.min(b, base)) - xs(a))}" height="${rowH - 9}" rx="2" fill="var(--c2)" opacity=".85"/><rect x="${xs(Math.max(a, base))}" y="${y + 4}" width="${Math.max(1, xs(b) - xs(Math.max(a, base)))}" height="${rowH - 9}" rx="2" fill="var(--c3)" opacity=".85"/>`;
+    g += `<text x="${xs(a) - 5}" y="${y + 14}" text-anchor="end"><tspan style="fill:var(--text)">${fmt(a)}</tspan> at ${esc(worse)}</text><text x="${xs(b) + 5}" y="${y + 14}" style="text-anchor:start"><tspan style="fill:var(--text)">${fmt(b)}</tspan> at ${esc(better)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W3} ${height}" role="img" aria-label="Sensitivity" style="${stale ? 'opacity:.5' : ''}">${g}</svg>
+    <div class="legend"><span><i style="background:var(--c2)"></i>Worse than as set</span><span><i style="background:var(--c3)"></i>Better than as set</span>${stale ? '<span class="progress">Updating…</span>' : ''}</div>`;
+}
+
+// ---------- company table
+// Columns of the company table. Numeric ones can also be bulk-edited.
+const COLS = [
+  { k: 'name', label: 'Name', type: 'text', w: 120 },
+  { k: 'profile', label: 'Profile', type: 'profile', w: 118 },
+  { k: 'start', label: 'Start', unit: 'month', w: 58 },
+  { k: 'people', label: 'People', w: 54 },
+  { k: 'salary', label: 'Salary', unit: 'SEK/mo each', step: 1000, w: 88 },
+  { k: 'other', label: 'Other costs', unit: 'SEK/mo', step: 1000, w: 84 },
+  { k: 'price', label: 'Price', unit: 'SEK/mo per payer', step: 100, w: 84 },
+  { k: 'margin', label: 'Margin', unit: '%', w: 56 },
+  { k: 'killAt', label: 'Stop', unit: 'co. month · 0 rules', w: 76 },
+];
+const STATUS = { notyet: ['Not started', 0, 'transparent'], build: ['Building', 1, PH.build[1]], loss: ['Revenue, loss-making', 2, PH.loss[1]], profit: ['Profitable', 3, PH.profit[1]], wind: ['Winding down', 4, PH.wind[1]], spun: ['Spun off', 3.5, PH.profit[1]], sold: ['Sold', 4.5, PH.sold[1]], failed: ['Shut down after spin-off', 4.6, PH.failed[1]], stopped: ['Stopped', 5, 'var(--crit)'], outside: ['Outside the period', 6, 'transparent'] };
+const tbl = { sort: null, dir: 1, q: '', profile: '', status: '', sel: new Set(), last: null };
+
+function statusOf(i) {
+  const t = RES.companies[i], ph = t.phase[cur] || '';
+  if (t.soldAt && cur >= t.soldAt) return { key: 'sold', title: 'Sold ' + cal(t.soldAt), line: kr(t.exitCash[t.soldAt]) + ' to the factory', rev: 0 };
+  if (t.failedAt && cur >= t.failedAt) return { key: 'failed', title: 'Shut down ' + cal(t.failedAt), line: 'after its spin-off', rev: 0 };
+  if (ph && t.off[cur]) return { key: 'spun', title: 'Spun off ' + cal(t.spunAt), line: kr(t.mrr[cur]) + '/mo, ' + (t.gone && cur >= t.gone ? 'stake sold at the wind-up' : 'factory holds ' + nf1.format(t.own[cur] * 100) + '%'), rev: t.mrr[cur] };
+  if (ph) return { key: ph, title: STATUS[ph][0].replace('Revenue, loss-making', 'Loss-making'), line: ph !== 'wind' ? kr(t.mrr[cur]) + '/mo, result ' + kr(t.gp[cur] - t.people[cur] - t.other[cur]) : '', rev: t.mrr[cur] };
+  if (t.unborn && cur >= t.gone) return { key: 'outside', title: 'Never starts', line: 'the factory ran out of money', rev: 0 };
+  if (t.closedAt && cur > t.closedAt) return { key: 'stopped', title: 'Closed ' + cal(t.closedAt), line: 'the factory ran out of money', rev: 0 };
+  if (t.start > cur) return { key: 'notyet', title: 'Starts ' + cal(t.start), line: '', rev: 0 };
+  if (t.killedAt) return { key: 'stopped', title: 'Stopped ' + cal(t.killedAt), line: t.reason.replace(' months', ' mo'), rev: 0 };
+  return { key: 'outside', title: 'Outside the period', line: '', rev: 0 };
+}
+// Indices of S.companies that pass the filters, in the chosen order.
+function visibleRows() {
+  const q = tbl.q.trim().toLowerCase();
+  let rows = S.companies.map((c, i) => i).filter(i => {
+    const c = S.companies[i];
+    if (q && !String(c.name).toLowerCase().includes(q)) return false;
+    if (tbl.profile && c.profile !== tbl.profile) return false;
+    if (tbl.status && statusOf(i).key !== tbl.status) return false;
+    return true;
+  });
+  if (tbl.sort) {
+    const k = tbl.sort, val = i => {
+      if (k === 'status') { const s = statusOf(i); return STATUS[s.key][1] * 1e12 + s.rev; }
+      if (k === 'name') return String(S.companies[i].name);
+      if (k === 'profile') return F.PROFILE_KEYS.indexOf(S.companies[i].profile);
+      if (k === 'users') return RES.companies[i].users[cur] || 0;
+      return +S.companies[i][k] || 0;
+    };
+    rows.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y, 'en', { numeric: true }) : x - y) * tbl.dir || a - b; });
+  }
+  return rows;
+}
+
+function renderTable() {
+  const ex = $('#extra');
+  if (tab !== 'companies') { ex.innerHTML = ''; return; }
+  const ids = new Set(S.companies.map(c => c.id)); tbl.sel.forEach(id => { if (!ids.has(id)) tbl.sel.delete(id); });
+  const opt = (v, label, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(label)}</option>`;
+  ex.innerHTML = `<div class="card"><div class="cardhead"><h3>All companies</h3><div class="acts"><button class="ghost" data-act="reset-companies" title="Back to the default companies, profiles and success settings">Reset companies</button><button class="ghost" data-act="remove-all" title="Start from an empty list">Remove all</button><button class="ghost" data-act="import-companies" title="Replace the companies with those in a .json file. Real companies stay.">Import</button><button class="ghost" data-act="export-companies" title="Download the companies as a .json file">Export</button><button data-act="add-company">+ Company</button></div></div>
+    <p class="sub">Edit any cell and everything recalculates. <b>Edit</b> opens a company's customer curve and pricing. Click a column header to sort. Tick rows (shift-click for a range) to change or delete several at once.</p>
+    <div class="tbar">
+      <input type="search" data-tbl="q" placeholder="Search names" value="${esc(tbl.q)}" aria-label="Search companies" style="width:170px">
+      <select data-tbl="profile" aria-label="Filter by profile" style="width:130px">${opt('', 'All profiles', tbl.profile)}${F.PROFILE_KEYS.map(k => opt(k, S.profiles[k].name, tbl.profile)).join('')}</select>
+      <select data-tbl="status" aria-label="Filter by status" style="width:190px">${opt('', 'Any status', tbl.status)}${Object.entries(STATUS).map(([k, v]) => opt(k, v[0], tbl.status)).join('')}</select>
+      <button class="ghost" data-act="tbl-clear" id="tbl-clear" hidden>Clear filters</button>
+      <span class="count" id="tbl-count"></span>
+    </div>
+    <div class="bulk" id="bulk" hidden></div>
+    <div class="tablewrap flat" id="tbl-wrap"></div></div>`;
+  renderRows();
+}
+function renderRows() {
+  const wrap = $('#tbl-wrap'); if (!wrap) return;
+  const rows = visibleRows(), opts = F.PROFILE_KEYS.map(k => [k, S.profiles[k].name]);
+  const allSel = rows.length > 0 && rows.every(i => tbl.sel.has(S.companies[i].id)), someSel = rows.some(i => tbl.sel.has(S.companies[i].id));
+  const arrow = k => tbl.sort === k ? `<span class="arr">${tbl.dir > 0 ? '▲' : '▼'}</span>` : '';
+  const th = c => `<th class="sortable" data-sort="${c.k}" style="width:${c.w}px" aria-sort="${tbl.sort === c.k ? (tbl.dir > 0 ? 'ascending' : 'descending') : 'none'}">${c.label}${arrow(c.k)}${c.unit ? `<small>${c.unit}</small>` : ''}</th>`;
+  const cell = (c, i) => {
+    const p = 'companies.' + i + '.' + c.k;
+    if (c.type === 'text' && S.companies[i].yc) return `<div class="namecell yc">${txt(p, c.label)}<span class="yctag ${S.companies[i].yc.toLowerCase()}" title="YC ${esc(S.companies[i].batch || 'Winter 2019')} company. Status today: ${esc(S.companies[i].yc)}">${esc(S.companies[i].yc)}</span></div>`;
+    if (c.type === 'text') return S.companies[i].keep ? `<div class="namecell">${txt(p, c.label)}<span class="pin" title="Real company: kept when the list is rebuilt">●</span></div>` : txt(p, c.label);
+    if (c.type === 'profile') return `<select data-profile="${i}" aria-label="Profile">${opts.map(o => `<option value="${o[0]}" ${o[0] === S.companies[i].profile ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    return num(p, c.label, c.step);
+  };
+  wrap.innerHTML = `<table class="co"><thead><tr><th class="ck"><input type="checkbox" data-selall aria-label="Select all shown" ${allSel ? 'checked' : ''}></th>${COLS.map(th).join('')}<th class="sortable" data-sort="users">Customers${arrow('users')}<small class="curhead">${cal(cur)}</small></th><th class="sortable" data-sort="status">Status${arrow('status')}<small class="curhead">${cal(cur)}</small></th><th></th><th></th></tr></thead><tbody>
+    ${rows.map(i => { const c = S.companies[i], on = tbl.sel.has(c.id); return `<tr id="co-${i}" class="${on ? 'sel' : ''}"><td class="ck"><input type="checkbox" data-sel="${c.id}" data-i="${i}" aria-label="Select ${esc(c.name)}" ${on ? 'checked' : ''}></td>${COLS.map(col => `<td>${cell(col, i)}</td>`).join('')}<td class="cu" data-live="cu-${i}" data-act="open-co" data-id="${c.id}"></td><td class="st" data-live="co-${i}"></td><td><button class="ghost sm" data-act="open-co" data-id="${c.id}">Edit</button></td><td>${del('companies', i)}</td></tr>`; }).join('')}
+    ${rows.length ? '' : `<tr><td colspan="${COLS.length + 5}" class="empty">No companies match. <button class="ghost" data-act="tbl-clear">Clear filters</button></td></tr>`}
+    </tbody></table>`;
+  const sa = wrap.querySelector('[data-selall]'); if (sa) sa.indeterminate = someSel && !allSel;
+  const filtered = tbl.q || tbl.profile || tbl.status;
+  $('#tbl-clear').hidden = !filtered;
+  $('#tbl-count').textContent = filtered ? `Showing ${rows.length} of ${S.companies.length}` : `${S.companies.length} companies`;
+  renderBulk();
+  updateLive();
+}
+function renderBulk() {
+  const b = $('#bulk'); if (!b) return;
+  const n = tbl.sel.size; b.hidden = !n; if (!n) return;
+  const keep = ['bulk-field', 'bulk-op', 'bulk-val'].map(id => { const el = $('#' + id); return el ? el.value : null; });
+  const numCols = COLS.filter(c => !c.type).concat([{ k: '__curve', label: 'Customers, whole curve (× %)' }]);
+  b.innerHTML = `<b>${n} selected</b>
+    <label>Profile <select data-bulk="profile" aria-label="Set profile for selected"><option value="">Change to…</option>${F.PROFILE_KEYS.map(k => `<option value="${k}">${esc(S.profiles[k].name)}</option>`).join('')}</select></label>
+    <span class="sep"></span>
+    <label>Set <select id="bulk-field" aria-label="Field">${numCols.map(c => `<option value="${c.k}">${c.label}</option>`).join('')}</select></label>
+    <select id="bulk-op" aria-label="Operation" style="width:64px"><option value="set">to</option><option value="add">plus</option><option value="pct">× %</option></select>
+    <input type="number" id="bulk-val" aria-label="Value" style="width:90px" placeholder="value">
+    <button data-act="bulk-apply">Apply</button>
+    <span class="sep"></span>
+    <button data-act="bulk-dup">Duplicate</button>
+    <button data-act="bulk-del" class="danger">Delete</button>
+    <button class="ghost" data-act="bulk-clear" style="margin-left:auto">Clear selection</button>`;
+  ['bulk-field', 'bulk-op', 'bulk-val'].forEach((id, k) => { if (keep[k] != null) $('#' + id).value = keep[k]; });
+}
+function selectedIdx() { return S.companies.map((c, i) => i).filter(i => tbl.sel.has(S.companies[i].id)); }
+function afterBulk() { recompute(); renderRows(); }
+function updateLive() {
+  if (tab !== 'companies' || !RES) return;
+  document.querySelectorAll('.curhead').forEach(h => { h.textContent = cal(cur); });
+  const n = H();
+  RES.companies.forEach((t, i) => {
+    const cu = document.querySelector(`[data-live="cu-${i}"]`);
+    if (cu) {
+      let max = 0; for (let m = 1; m <= n; m++) max = Math.max(max, t.users[m] || 0);
+      const x = m => 1 + (m - 1) / Math.max(1, n - 1) * 66, y = v => 16 - (max ? v / max * 14 : 0);
+      let d = ''; for (let m = Math.max(1, t.start); m <= Math.min(n, t.lastMonth || 0); m++) d += (d ? 'L' : 'M') + x(m).toFixed(1) + ' ' + y(t.users[m] || 0).toFixed(1);
+      const u = t.users[cur] || 0, pay = t.payers[cur] || 0;
+      cu.title = 'Click to edit the customer curve';
+      cu.innerHTML = `<svg width="68" height="18" aria-hidden="true"><line x1="1" x2="67" y1="16.5" y2="16.5" stroke="var(--line2)"/>${d ? `<path d="${d}" fill="none" stroke="var(--c3)" stroke-width="1.4"/>` : ''}<line x1="${x(cur)}" x2="${x(cur)}" y1="1" y2="17" stroke="var(--accent)" stroke-width="1"/></svg><span>${fmtN(u)}${pay < u - 0.05 ? `<small> · ${fmtN(pay)} pay</small>` : ''}</span>`;
+    }
+    const el = document.querySelector(`[data-live="co-${i}"]`); if (!el) return;
+    const s = statusOf(i);
+    el.title = s.title + (s.line ? ' — ' + s.line : '');
+    el.innerHTML = `<b><span class="dot" style="background:${STATUS[s.key][2]}"></span>${esc(s.title)}</b>${esc(s.line)}`;
+  });
+}
+
+// ---------- company editor (a drawer over the page)
+let DR = null, DRG = null, ptDrag = null, ptRaf = false;
+function drTarget() {
+  if (!DR) return null;
+  if (DR.kind === 'profile') { const p = S.profiles[DR.key]; return p ? { obj: p, path: 'profiles.' + DR.key, profile: true } : null; }
+  const i = S.companies.findIndex(c => c.id === DR.id); return i < 0 ? null : { obj: S.companies[i], path: 'companies.' + i, i };
+}
+// The path shown in the editor: the company's own, or a profile on a new company starting in month 1.
+function drPath(T) {
+  if (!T.profile) return { t: RES.companies[T.i], start: Math.round(+T.obj.start) };
+  const c = Object.assign({ id: 0, name: '', start: 1, killAt: 0, rules: true, people: +S.newCompany.people, salary: +S.newCompany.salary, other: +S.newCompany.other }, F.profileValues(T.obj));
+  return { t: F.companyPath(c, S), start: 1 };
+}
+// The built-in version of a real company (Andrum, ArcadeForge), to restore after accidental edits.
+function baseCase(c) { if (!c || !c.keep) return null; const b = F.defaults().companies.find(x => x.keep && x.name.toLowerCase() === String(c.name).toLowerCase()); return b || null; }
+function openDrawer(d) { DR = d; renderDrawer(); }
+function closeDrawer() { DR = null; ptDrag = null; $('#drawer').hidden = true; $('#scrim').hidden = true; }
+function renderDrawer() {
+  const T = drTarget(); if (!T) return closeDrawer();
+  const c = T.obj, P = T.path, dr = $('#drawer');
+  const chk = (k, label, help) => `<label class="ckl"><input type="checkbox" data-path="${P}.${k}" ${c[k] !== false && c[k] != null ? 'checked' : ''}> ${label}</label>${help ? `<p class="help" style="margin:-4px 0 6px 22px">${help}</p>` : ''}`;
+  const users = S.companies.filter(x => x.profile === DR.key && !x.keep).length;
+  dr.innerHTML = `<div class="dhead">${T.profile ? `<h2>${esc(c.name)} profile</h2>` : `<input type="text" class="dname" data-path="${P}.name" value="${esc(c.name)}" aria-label="Company name">`}<span class="dacts">${!T.profile && baseCase(c) ? '<button class="ghost" data-act="base-case" title="Put back the curve, pricing and costs from the base case">Back to base case</button>' : ''}<button class="ghost" id="dr-undo" data-act="undo">Undo</button><button class="x" data-act="dr-close" aria-label="Close">×</button></span></div>
+    ${T.profile ? `<div class="dsub">A template for new companies. ${users} ${users === 1 ? 'company uses' : 'companies use'} it. Changes here only reach them when you apply.<button data-act="profile-apply" style="margin-left:auto">Apply to them</button></div>`
+      : `<div class="dsub">Profile <select data-profile="${T.i}" aria-label="Profile">${F.PROFILE_KEYS.map(k => `<option value="${k}" ${k === c.profile ? 'selected' : ''}>${esc(S.profiles[k].name)}</option>`).join('')}</select><span>${c.luck != null && !c.keep ? `Drawn with luck ×${nf1.format(c.luck)}${c.shift ? ', ' + (c.shift > 0 ? '+' : '') + c.shift + ' mo timing' : ''}. ` : ''}Picking a profile replaces the curve and pricing below.</span></div>`}
+    <div id="dr-sum"></div>
+    <section class="dsec"><h3>Customers</h3><div id="dr-chart"></div></section>
+    <section class="dsec two">
+      <div><h3>Milestones</h3><div id="dr-pts"></div><button data-act="pt-add">+ Milestone</button><p class="help">Company months. Customers are joined by straight lines between milestones.</p></div>
+      <div><h3>After the last milestone</h3>
+        <label class="f"><span>Growth</span><select data-path="${P}.tailMode" aria-label="Growth after the last milestone"><option value="add" ${c.tailMode !== 'pct' ? 'selected' : ''}>New customers / mo</option><option value="pct" ${c.tailMode === 'pct' ? 'selected' : ''}>% per month</option></select></label>
+        ${field(c.tailMode === 'pct' ? 'Growth rate' : 'New customers', P + '.tail', c.tailMode === 'pct' ? '%/mo' : 'per mo', null, c.tailMode === 'pct' ? 0.5 : 1)}
+        ${field('Churn', P + '.churn', '%/mo', 'Share of customers lost each month.', 0.5)}
+        ${field('Max customers', P + '.maxUsers', '0 = none', 'The size of the market you can reach.', 10)}</div>
+    </section>
+    <section class="dsec"><h3>Pricing</h3><div class="fgrid">
+      <div>${field('Price per paying customer', P + '.price', 'SEK/mo', null, 100)}${field('Customers who pay', P + '.payShare', '%', '100% for a B2B product; a few % for freemium.', 0.5)}
+        ${field('Founding customers', P + '.introN', 'first N')}${field('Founding price', P + '.introPrice', 'SEK/mo', 'What the first N customers pay instead.', 100)}</div>
+      <div>${field('Other revenue per customer', P + '.otherRev', 'SEK/mo', 'Marketplace cut, usage or add-ons, averaged over all customers.', 0.5)}
+        ${field('Cost per customer', P + '.userCost', 'SEK/mo', 'Free credits, compute and hosting for every customer, paying or not.', 0.5)}
+        ${field('Gross margin on revenue', P + '.margin', '%', 'What is left of revenue after AI, payment fees and other direct costs.')}</div></div></section>
+    ${T.profile ? '' : `<section class="dsec"><h3>Team and costs</h3><div class="fgrid">
+      <div>${field('Starts in factory month', P + '.start')}${field('People', P + '.people')}${field('Salary per person', P + '.salary', 'SEK/mo', null, 1000)}</div>
+      <div>${field('Other costs', P + '.other', 'SEK/mo', 'Hosting, tools, marketing.', 1000)}${field('Stop in company month', P + '.killAt', '0 = rules')}${field('Factory owns', P + '.own', '%', 'Of this company, for its value on Holdings. 0 = the factory default (' + nf1.format(ownIn()) + '%).', 0.5)}</div></div>
+      <div class="fgrid"><div><label class="f"><span>Deal</span><select data-path="${P}.deal" aria-label="Deal"><option value="" ${c.deal !== 'equity' ? 'selected' : ''}>Inside the factory</option><option value="equity" ${c.deal === 'equity' ? 'selected' : ''}>Equity deal</option></select></label>
+        <p class="help">${c.deal === 'equity' ? 'A company of its own. The factory funds its losses as set here and takes no profit; its return is its stake.' : 'The factory covers every loss and takes ' + S.factoryShare + '% of every profit.'}</p></div>
+      ${c.deal === 'equity' ? `<div>${field('Funded for', P + '.fundMonths', 'company months', '0 = no limit.')}${field('Funding up to', P + '.fundCap', 'SEK', '0 = no limit. Losses beyond the funding must come from elsewhere.', 100000)}</div>` : '<div></div>'}</div>
+      ${chk('rules', 'Stop rules apply', 'The factory-wide rules: stop without a customer, and the revenue review.')}
+      ${chk('keep', 'Real company', 'Kept, unchanged, when the company list is rebuilt or profiles are applied.')}</section>
+    <section class="dsec two">
+      <div><h3>Actual customers</h3><div id="dr-acts"></div><div class="btnrow"><button data-act="act-add">+ Month</button><button data-act="act-fit" id="dr-fit" title="Months with actuals become the actual numbers; later milestones are scaled">Re-plan from actuals</button></div>
+        <p class="help">Enter what really happened as it comes in. The chart shows it against the plan. Re-plan puts the actual numbers in and scales the later milestones by (actual + 3) ÷ (planned + 3), so a customer or two more or fewer early on does not multiply or wipe out the whole curve.</p></div>
+      <div><h3>After a spin-off</h3>${c.deal === 'equity' ? '<p class="help">An equity deal is already a company of its own, so it is not spun off.</p>' : field('Can grow to', P + '.potential', '× factory ceiling', 'How far past Max customers it can grow with its own round and team. 0 = as drawn.', 0.5)}
+        <p class="help" id="dr-fate"></p></div>
+    </section>
+    <section class="dsec"><h3>Assumptions and notes</h3><textarea data-path="${P}.notes" rows="6" aria-label="Notes">${esc(c.notes || '')}</textarea></section>`}`;
+  dr.hidden = false; $('#scrim').hidden = false;
+  refreshDrawer(true); showUndo();
+}
+function refreshDrawer(full) {
+  if (!DR) return;
+  const T = drTarget(); if (!T) return closeDrawer();
+  if ($('#drawer').hidden) return;
+  const c = T.obj, D = drPath(T), t = D.t, N = T.profile ? H() : Math.max(12, H() - D.start + 1);
+  const u = F.customersOf(c, N), at = (arr, a) => { const m = D.start + a - 1; return m >= 1 && m <= H() ? arr[m] : null; };
+  // after a spin-off the company can leave its own curve (growth past the ceiling, a sale, a shutdown): show what the run gave
+  if (!T.profile && t.spunAt) for (let a = 1; a <= N; a++) { const m = D.start + a - 1; if (m > t.spunAt && m <= H()) u[a] = t.users[m]; }
+  const rev = a => at(t.mrr, a), first = t.firstProfit ? t.firstProfit - D.start + 1 : 0;
+  const tileV = (label, v, sub, bad) => `<div class="tile ${bad ? 'bad' : ''}"><div class="k">${label}</div><div class="v">${v}</div><div class="n">${sub || '&nbsp;'}</div></div>`;
+  const r12 = rev(12), r24 = rev(24), f24 = at(t.toFactory, 24);
+  $('#dr-sum').innerHTML = `<div class="tiles">
+    ${tileV('Customers, mo 12', fmtN(u[12] || 0), 'month 24: ' + fmtN(u[24] || 0))}
+    ${tileV('Revenue, mo 12', r12 == null ? '–' : kr(r12), 'month 24: ' + (r24 == null ? '–' : kr(r24)))}
+    ${tileV('Covers own costs', first ? 'month ' + first : 'not yet', first ? (T.profile ? 'company month' : cal(t.firstProfit)) : 'within the period')}
+    ${t.killedAt ? tileV('Stopped', T.profile ? 'month ' + (t.killedAt - D.start + 1) : cal(t.killedAt), t.reason, true)
+      : t.equity ? (() => { const out = t.outside.reduce((a, b) => a + b, 0); return tileV('Factory funds', kr(t.funded), out > 1 ? 'then needs ' + kr(out) + ' from elsewhere' : 'covers the rest itself', out > 1); })()
+      : tileV('To factory, mo 24', f24 == null ? '–' : kr(f24), 'per month, after founder share', f24 < 0)}</div>`;
+  $('#dr-chart').innerHTML = custChart(T, D, u, N);
+  if (!T.profile) {
+    const A = F.actualsOf(c), al = $('#dr-acts'), fate = F.fateOf(c, S), fe = $('#dr-fate');
+    if (al && (full || !al.contains(document.activeElement))) al.innerHTML = (c.actuals || []).length ? `<div class="ptrows"><span class="hd">Company month</span><span class="hd">Customers</span><span></span>
+      ${c.actuals.map((p, k) => `${num(T.path + '.actuals.' + k + '.m', 'Month')}${num(T.path + '.actuals.' + k + '.n', 'Actual customers')}<button class="x" data-act="act-del" data-k="${k}" aria-label="Remove actual">×</button>`).join('')}</div>` : '';
+    let cmp = $('#dr-cmp'); if (!cmp && al) { al.insertAdjacentHTML('afterend', '<p class="help" id="dr-cmp" style="margin:0 0 6px"></p>'); cmp = $('#dr-cmp'); }
+    if (cmp) cmp.innerHTML = A ? `Month ${A.last.m}: <b>${fmtN(A.last.n)}</b> actual against ${fmtN(A.planned)} planned${A.ratio == null ? '' : ', <b class="' + (A.ratio < 0.95 ? 'neg' : A.ratio > 1.05 ? 'pos' : '') + '">' + nf1.format(A.ratio) + '× the plan</b>'}.` : 'None entered yet.';
+    if ($('#dr-fit')) $('#dr-fit').disabled = !A;
+    if (fe) fe.innerHTML = t.equity ? '' : (t.spunAt ? `Spun off in ${cal(t.spunAt)} at ${kr(t.spunMrr)} a month. ` + (t.soldAt ? `Sold in ${cal(t.soldAt)}: ${kr(t.exitCash[t.soldAt])} to the factory for its ${nf1.format(t.own[t.soldAt] * 100)}%.` : t.failedAt ? `Shut down in ${cal(t.failedAt)}.` : `Still held at the end: the factory owns ${nf1.format(t.own[H()] * 100)}%.`)
+      : `Not spun off within the period: that takes ${kr(S.spin.mrr)} a month.`) + ` Its draw: up to ${nf1.format(fate.potential)}× its ceiling; ${fate.exitAfter ? 'sold ' + fate.exitAfter + ' months after a spin-off' : fate.failAfter ? 'shuts down ' + fate.failAfter + ' months after a spin-off' : 'neither sold nor shut down for 30 years after a spin-off'}.`;
+  }
+  const pl = $('#dr-pts');
+  if (full || !pl.contains(document.activeElement)) pl.innerHTML = `<div class="ptrows"><span class="hd">Company month</span><span class="hd">Customers</span><span></span>
+    ${(c.curve || []).map((p, k) => `${num(T.path + '.curve.' + k + '.m', 'Month')}${num(T.path + '.curve.' + k + '.n', 'Customers')}<button class="x" data-act="pt-del" data-k="${k}" aria-label="Remove milestone">×</button>`).join('')}</div>
+    ${(c.curve || []).length ? '' : '<p class="help" style="margin:0 0 6px">No milestones: this company never gets a customer.</p>'}`;
+}
+function custChart(T, D, u, N) {
+  const W2 = 620, H2 = 210, pl = 50, pr = 12, ptop = 14, pb = 24, pw = W2 - pl - pr, ph = H2 - ptop - pb, c = T.obj, t = D.t;
+  let max = 0; for (let a = 1; a <= N; a++) max = Math.max(max, u[a]); for (const p of c.curve || []) max = Math.max(max, +p.n || 0); for (const p of c.actuals || []) max = Math.max(max, +p.n || 0);
+  let ymax = ptDrag && ptDrag.ymax ? ptDrag.ymax : max * 1.15 || 10;
+  const step = niceStep(ymax, 4); ymax = Math.ceil(ymax / step) * step;
+  const xs = a => pl + pw * (a - 1) / Math.max(1, N - 1), ys = v => ptop + ph - v / ymax * ph;
+  DRG = { W2, pl, pw, ptop, ph, N, ymax };
+  let g = `<rect class="bgclick" data-act="pt-bg" x="${pl}" y="${ptop}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  for (let v = 0; v <= ymax + step / 2; v += step) g += `<line x1="${pl}" x2="${W2 - pr}" y1="${ys(v)}" y2="${ys(v)}" stroke="${v ? 'var(--line)' : 'var(--text3)'}" pointer-events="none"/><text x="${pl - 6}" y="${ys(v) + 3.5}" text-anchor="end">${fmtN(v)}</text>`;
+  for (let a = 1; a <= N; a++) if (a === 1 || a % 12 === 0) g += `<text x="${xs(a)}" y="${H2 - 6}" text-anchor="middle">${a === 1 ? 'month 1' : a}</text>`;
+  const pts = (c.curve || []).map((p, k) => ({ m: Math.round(+p.m), n: +p.n, k })).filter(p => p.m >= 1);
+  const last = pts.reduce((m, p) => Math.max(m, p.m), 0);
+  if (last && last < N) g += `<line x1="${xs(last)}" x2="${xs(last)}" y1="${ptop}" y2="${ptop + ph}" stroke="var(--line2)" stroke-dasharray="3 3" pointer-events="none"/><text x="${xs(last) + 5}" y="${ptop + 10}" style="text-anchor:start" pointer-events="none">then ${c.tailMode === 'pct' ? '+' + fmtN(+c.tail || 0) + '%' : '+' + fmtN(+c.tail || 0)}/mo${+c.churn ? ', −' + fmtN(+c.churn) + '% churn' : ''}</text>`;
+  let d = ''; for (let a = 1; a <= N; a++) d += (a > 1 ? 'L' : 'M') + xs(a).toFixed(1) + ' ' + ys(u[a]).toFixed(1);
+  g += `<path d="${d}L${xs(N)} ${ys(0)}L${xs(1)} ${ys(0)}Z" fill="var(--c3)" opacity=".14" pointer-events="none"/><path d="${d}" fill="none" stroke="var(--c3)" stroke-width="2" pointer-events="none"/>`;
+  if (+c.payShare < 100) { let dp = ''; for (let a = 1; a <= N; a++) dp += (a > 1 ? 'L' : 'M') + xs(a).toFixed(1) + ' ' + ys(u[a] * c.payShare / 100).toFixed(1); g += `<path d="${dp}" fill="none" stroke="var(--c1)" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>`; }
+  if (!T.profile) {
+    const age = cur - D.start + 1;
+    if (age >= 1 && age <= N) g += `<line x1="${xs(age)}" x2="${xs(age)}" y1="${ptop - 4}" y2="${ptop + ph}" stroke="var(--accent)" stroke-width="1.2" pointer-events="none"/>`;
+  }
+  if (!T.profile && t.spunAt) { const sa = t.spunAt - D.start + 1; if (sa >= 1 && sa <= N) g += `<line x1="${xs(sa)}" x2="${xs(sa)}" y1="${ptop}" y2="${ptop + ph}" stroke="var(--c3)" stroke-dasharray="4 3" pointer-events="none"/><text x="${xs(sa) - 4}" y="${ptop + ph - 6}" style="fill:var(--c3);text-anchor:end" pointer-events="none">spun off</text>`; }
+  for (const a of (F.actualsOf(c) || { points: [] }).points) { if (a.m > N) continue; const x = xs(a.m), y = ys(Math.min(a.n, ymax)); g += `<path d="M${x} ${y - 6}L${x + 6} ${y}L${x} ${y + 6}L${x - 6} ${y}Z" fill="var(--c4)" stroke="var(--surface)" stroke-width="1.5" data-tip="Actual, company month ${a.m}: ${fmtN(a.n)} customers" pointer-events="all"/>`; }
+  if (t.killedAt) { const ka = t.killedAt - D.start + 1; g += `<line x1="${xs(ka)}" x2="${xs(ka)}" y1="${ptop}" y2="${ptop + ph}" stroke="var(--crit)" stroke-dasharray="4 3" pointer-events="none"/><text x="${xs(ka) - 4}" y="${ptop + ph - 6}" style="fill:var(--crit);text-anchor:end" pointer-events="none">stopped</text>`; }
+  let lastLabel = -99;
+  for (const p of pts.slice().sort((a, b) => a.m - b.m)) {
+    if (p.m > N) continue;
+    const x = xs(p.m), y = ys(Math.min(p.n, ymax)), label = x - lastLabel > 34;
+    if (label) lastLabel = x;
+    g += `<g class="pt" data-pt="${p.k}" data-tip="Company month ${p.m}: ${fmtN(p.n)} customers"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--surface)" stroke="var(--c3)" stroke-width="2"/>${label ? `<text x="${x}" y="${y - 10}" text-anchor="middle" style="fill:var(--text);font-weight:600" pointer-events="none">${fmtN(p.n)}</text>` : ''}</g>`;
+  }
+  const legend = `<div class="legend"><span><i class="ln" style="border-color:var(--c3)"></i>Customers</span>${+c.payShare < 100 ? `<span><i class="dash" style="border-color:var(--c1)"></i>Paying (${fmtN(+c.payShare)}%)</span>` : ''}<span><i style="background:var(--surface);border:2px solid var(--c3);border-radius:50%;width:9px;height:9px"></i>Milestone</span>${(c.actuals || []).length ? '<span><i style="background:var(--c4);transform:rotate(45deg);width:8px;height:8px"></i>Actual</span>' : ''}</div>`;
+  const help = `<p class="help">Drag a point to move it. Double-click empty space to add a milestone, or a point to remove it. ⌘Z undoes. Customers include free users when only some of them pay.${T.profile ? '' : ' The orange line is the month the timeline is on.'}</p>`;
+  return `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Customer curve">${g}</svg>${legend}${help}${moneyChart(T, D, N)}`;
+}
+function moneyChart(T, D, N) {
+  const t = D.t, W2 = 620, H2 = 150, pl = 50, pr = 12, ptop = 10, pb = 22, pw = W2 - pl - pr, ph = H2 - ptop - pb;
+  const val = (arr, a) => { const m = D.start + a - 1; return m >= 1 && m <= H() ? arr[m] : 0; };
+  const S3 = [
+    { label: 'Revenue', color: 'var(--c1)', v: a => val(t.mrr, a) },
+    { label: 'Gross profit', color: 'var(--text)', v: a => val(t.gp, a) },
+    { label: 'Own costs (people + other)', color: 'var(--c2)', dash: true, v: a => val(t.people, a) + val(t.other, a) + val(t.windDown, a) },
+  ];
+  let max = 1, min = 0; for (const s of S3) for (let a = 1; a <= N; a++) { const v = s.v(a); max = Math.max(max, v); min = Math.min(min, v); }
+  const step = niceStep(max - min, 3); max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
+  const xs = a => pl + pw * (a - 1) / Math.max(1, N - 1), ys = v => ptop + ph - (v - min) / (max - min) * ph;
+  let g = '';
+  for (let v = min; v <= max + step / 2; v += step) g += `<line x1="${pl}" x2="${W2 - pr}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? 'var(--text3)' : 'var(--line)'}"/><text x="${pl - 6}" y="${ys(v) + 3.5}" text-anchor="end">${kr(v).replace(' SEK', '')}</text>`;
+  for (let a = 1; a <= N; a++) if (a === 1 || a % 12 === 0) g += `<text x="${xs(a)}" y="${H2 - 5}" text-anchor="middle">${a === 1 ? 'month 1' : a}</text>`;
+  for (const s of S3) { let d = ''; for (let a = 1; a <= N; a++) d += (a > 1 ? 'L' : 'M') + xs(a).toFixed(1) + ' ' + ys(s.v(a)).toFixed(1); g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.6" ${s.dash ? 'stroke-dasharray="4 3"' : ''}/>`; }
+  return `<h3 style="margin-top:14px;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">Money per month, SEK</h3><svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Revenue and costs">${g}</svg>
+    <div class="legend">${S3.map(s => `<span><i class="${s.dash ? 'dash' : 'ln'}" style="border-color:${s.color}"></i>${s.label}</span>`).join('')}</div>`;
+}
+function drChartPos(e) {
+  const svg = $('#dr-chart svg'), r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * DRG.W2, sy = (e.clientY - r.top) / r.width * DRG.W2;
+  const m = Math.max(1, Math.min(DRG.N, Math.round((sx - DRG.pl) / DRG.pw * (DRG.N - 1) + 1)));
+  let n = Math.max(0, Math.min(DRG.ymax, (DRG.ptop + DRG.ph - sy) / DRG.ph * DRG.ymax));
+  n = DRG.ymax >= 50 ? Math.round(n) : Math.round(n * 10) / 10;
+  return { m, n };
+}
+function ptMove(e) {
+  if (!ptDrag) return false;
+  if (!ptDrag.moved && Math.hypot(e.clientX - ptDrag.x0, e.clientY - ptDrag.y0) < 3) return true;
+  const T = drTarget(); if (!T) { ptDrag = null; return true; }
+  if (!ptDrag.moved) { ptDrag.moved = true; remember(); ptDrag.ymax = DRG.ymax; document.body.classList.add('dragging'); }
+  const p = drChartPos(e);
+  T.obj.curve[ptDrag.k] = { m: p.m, n: p.n };
+  tip.textContent = `Company month ${p.m}: ${fmtN(p.n)} customers`; placeTip(e);
+  if (!ptRaf) { ptRaf = true; requestAnimationFrame(() => { ptRaf = false; recompute(); refreshDrawer(true); }); }
+  return true;
+}
+
+// ---------- frame
+function renderStatus() {
+  const s = RES.summary;
+  const k = (label, v, sm, cls) => `<div class="kpi ${cls || ''}"><div class="k">${label}</div><div class="v">${v}${sm ? `<small>${sm}</small>` : ''}</div></div>`;
+  $('#status').innerHTML =
+    (s.raises.length ? k('Follow-on round needed', cal(s.raises[0].m), kr(s.raised) + ' for ' + Math.round((1 - s.keptAfterRaises) * 100) + '% of the factory', 'bad')
+      : k('Cash runs out', s.cashOut ? cal(s.cashOut) : 'Lasts the period', s.woundUpAt ? 'wound up · ' + kr(s.capitalNeed) + ' short' : s.capitalNeed ? 'gap ' + kr(s.capitalNeed) : '', s.cashOut ? 'bad' : 'good')) +
+    k('First revenue', s.firstRevenue ? cal(s.firstRevenue) : never()) +
+    k('Companies self-funding', s.companiesCarry ? cal(s.companiesCarry) : never()) +
+    k('Factory profitable', s.breakEven ? cal(s.breakEven) : never(), '', s.breakEven && (!s.cashOut || s.breakEven < s.cashOut) ? 'good' : '');
+}
+function renderMain() {
+  charts = {};
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  $('#viz').innerHTML = views[tab]();
+}
+function renderAside() { $('#aside').innerHTML = asides[tab](); }
+function renderTimeline() {
+  const n = H(), t = $('#time'); t.max = n; t.value = cur;
+  const s = RES.summary, ev = [[s.firstRevenue, 'first revenue'], s.raises.length ? [s.raises[0].m, 'follow-on round', 'bad'] : [s.cashOut, 'cash out', 'bad'], [s.companiesCarry, 'self-funding'], [s.breakEven, 'profitable']].filter(e => e[0]).sort((a, b) => a[0] - b[0]);
+  let last = -99;
+  $('#events').innerHTML = ev.map(e => { const x = (e[0] - 1) / Math.max(1, n - 1) * 100; if (x - last < 15) return ''; last = x; return `<span class="ev ${e[2] || ''}" style="left:calc(8px + (100% - 16px) * ${x / 100})">${e[1]}</span>`; }).join('');
+  renderNow();
+}
+function renderNow() {
+  const r = RES.months[cur - 1];
+  $('#when').innerHTML = cal(cur) + '<small>month ' + cur + ' of ' + H() + '</small>';
+  const c = (k, v, cls) => `<div>${k}<b class="${cls || ''}">${v}</b></div>`;
+  $('#now').innerHTML = c('Cash', kr(r.cash), r.cash < 0 ? 'neg' : '') + c('Result', kr(r.net), r.net < 0 ? 'neg' : '') + c('Companies', r.nActive) + c('People', r.nPartners + r.nStaff + r.nFounders) + c('Factory revenue/mo', kr(r.revenueOwn));
+}
+function recompute() {
+  S.years = Math.max(1, Math.min(15, Math.round(+S.years) || 5));
+  RES = F.run(S); if (cur > H()) cur = H(); if (cur < 1) cur = 1;
+  save(); renderStatus(); renderMain(); renderTimeline(); updateLive(); refreshDrawer();
+}
+function setCursor(m) { cur = Math.max(1, Math.min(H(), m)); $('#time').value = cur; renderMain(); renderNow(); if (tab === 'companies' && (tbl.status || tbl.sort === 'status')) renderRows(); else updateLive(); }
+function openTab(t) { tab = t; renderAside(); renderMain(); renderTable(); $('main').scrollTop = 0; }
+// Every change can be undone, step by step (the last 50). Typing in one field counts as one step.
+function remember() { undoStack.push(JSON.stringify(S)); if (undoStack.length > 50) undoStack.shift(); showUndo(); }
+function showUndo() { const n = undoStack.length; $('#undo').hidden = !n; $('#undo').textContent = 'Undo'; const d = $('#dr-undo'); if (d) { d.disabled = !n; d.title = n ? n + ' step' + (n === 1 ? '' : 's') + ' to undo (⌘Z)' : 'Nothing to undo'; } }
+function undo() { if (!undoStack.length) return; S = JSON.parse(undoStack.pop()); editing = null; showUndo(); renderAll(); if (DR) renderDrawer(); }
+function renderAll() { recompute(); renderAside(); renderTable(); }
+
+// ---------- events
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'calc') { S.calcMrr = +el.value || 0; save(); const c = F.needs(S).forMrr(S.calcMrr); $('#calc-each').textContent = krFull(c.each); $('#calc-count').textContent = isFinite(c.count) ? c.count : 'infinitely many'; return; }
+  if (el.id === 'time') return setCursor(+el.value);
+  if (el.dataset.tbl) { tbl[el.dataset.tbl] = el.value; return renderRows(); }
+  if (!el.dataset.path) return;
+  if (editing !== el) { remember(); editing = el; }
+  setPath(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? 0 : +el.value) : el.value);
+  recompute();
+  if (/\.(tailMode|keep|deal)$/.test(el.dataset.path)) { renderDrawer(); renderRows(); }
+  if (/^(raise|spin|exit|investors|founder)\./.test(el.dataset.path) && el.type === 'checkbox') renderAside();
+  if (el.dataset.path.startsWith('intake.') && $('#mixline')) { $('#mixline').innerHTML = mixLine(); sourceSync(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.source != null) {
+    // a source sets the odds and brings its companies: the 50 real ones for the sample, a fresh draw for the rest
+    if (!el.value) return sourceSync();
+    remember(); const x = F.applySource(S, el.value); if (!x) return;
+    S.companies = x.sample ? F.ycCompanies(S) : F.generateCompanies(S); tbl.sel.clear(); renderAll(); return;
+  }
+  if (el.dataset.profile != null) { const c = S.companies[+el.dataset.profile]; c.profile = el.value; Object.assign(c, F.profileValues(S.profiles[el.value])); recompute(); renderRows(); if (DR) renderDrawer(); }
+  if (el.dataset.bulk === 'profile' && el.value) { remember(); for (const i of selectedIdx()) { S.companies[i].profile = el.value; Object.assign(S.companies[i], F.profileValues(S.profiles[el.value])); } afterBulk(); }
+  if (el.dataset.path === 'years') renderAside();
+  if (/^(newCompany|factoryShare|spin|founder)/.test(el.dataset.path || '') && tab === 'founders') renderAside();
+});
+const NEW = {
+  partners: () => ({ role: 'Partner', salary: 120000, start: cur }),
+  staff: () => ({ role: 'Operator', salary: 65000, start: cur, end: 0 }),
+  capital: () => ({ label: 'New capital', month: cur, amount: 50000000 }),
+  fixed: () => ({ label: 'New cost', amount: 10000 }),
+};
+document.addEventListener('click', e => {
+  const tb = e.target.closest('#tabs button'); if (tb) return openTab(tb.dataset.tab);
+  const t = e.target;
+  if (t.matches('input[data-selall]')) { const rows = visibleRows(); rows.forEach(i => t.checked ? tbl.sel.add(S.companies[i].id) : tbl.sel.delete(S.companies[i].id)); tbl.last = null; return renderRows(); }
+  if (t.matches('input[data-sel]')) {
+    const rows = visibleRows(), i = +t.dataset.i, on = t.checked;
+    if (e.shiftKey && tbl.last != null && rows.includes(tbl.last)) {
+      const a = rows.indexOf(tbl.last), b = rows.indexOf(i);
+      rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(j => on ? tbl.sel.add(S.companies[j].id) : tbl.sel.delete(S.companies[j].id));
+    } else on ? tbl.sel.add(+t.dataset.sel) : tbl.sel.delete(+t.dataset.sel);
+    tbl.last = i; return renderRows();
+  }
+  const sh = t.closest('th[data-sort]');
+  if (sh && !t.closest('input')) { const k = sh.dataset.sort; if (tbl.sort !== k) { tbl.sort = k; tbl.dir = 1; } else if (tbl.dir > 0) tbl.dir = -1; else tbl.sort = null; return renderRows(); }
+  const svg = e.target.closest('svg[data-chart]');
+  if (suppressClick) { suppressClick = false; return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) { if (svg) setCursor(monthAt(svg, e)); return; }
+  const act = a.dataset.act, i = +a.dataset.i;
+  if (act === 'add') { S[a.dataset.list].push(NEW[a.dataset.list]()); renderAll(); }
+  else if (act === 'del') { remember(); S[a.dataset.list].splice(i, 1); renderAll(); }
+  else if (act === 'open-co') openDrawer({ kind: 'co', id: +a.dataset.id });
+  else if (act === 'open-profile') openDrawer({ kind: 'profile', key: a.dataset.key });
+  else if (act === 'dr-close') closeDrawer();
+  else if (act === 'pt-add') {
+    const T = drTarget(); if (!T) return;
+    remember(); const cv = T.obj.curve = T.obj.curve || [];
+    { const last = cv.slice().sort((x, y) => x.m - y.m).pop(); cv.push(last ? { m: Math.min(DRG ? DRG.N : 60, +last.m + 6), n: Math.round(+last.n * 1.5 * 10) / 10 || 1 } : { m: 6, n: 1 }); }
+    recompute(); refreshDrawer(true);
+  }
+  else if (act === 'act-add') {
+    const T = drTarget(); if (!T) return;
+    remember(); const list = T.obj.actuals = T.obj.actuals || [], last = list.slice().sort((x, y) => x.m - y.m).pop();
+    const m = last ? Math.round(+last.m) + 1 : Math.max(1, Math.min(60, cur - Math.round(+T.obj.start) + 1));
+    list.push({ m, n: Math.round(F.customersOf(T.obj, m)[m] * 10) / 10 }); recompute(); refreshDrawer(true);
+  }
+  else if (act === 'act-del') { const T = drTarget(); if (!T) return; remember(); T.obj.actuals.splice(+a.dataset.k, 1); recompute(); refreshDrawer(true); }
+  else if (act === 'act-fit') { const T = drTarget(); if (!T || !F.actualsOf(T.obj)) return; remember(); F.fitToActuals(T.obj); recompute(); renderRows(); refreshDrawer(true); }
+  else if (act === 'pt-del') { const T = drTarget(); if (!T) return; remember(); T.obj.curve.splice(+a.dataset.k, 1); recompute(); refreshDrawer(true); }
+  else if (act === 'profile-apply') { remember(); const p = S.profiles[DR.key]; S.companies.forEach(c => { if (c.profile === DR.key && !c.keep) Object.assign(c, F.profileValues(p)); }); renderAll(); renderDrawer(); }
+  else if (act === 'tbl-clear') { tbl.q = tbl.profile = tbl.status = ''; renderTable(); }
+  else if (act === 'bulk-clear') { tbl.sel.clear(); renderRows(); }
+  else if (act === 'bulk-del') { const n = tbl.sel.size; remember(); S.companies = S.companies.filter(c => !tbl.sel.has(c.id)); tbl.sel.clear(); renderAll(); flashNote('Deleted ' + n + (n === 1 ? ' company' : ' companies') + '. Undo is at the top.'); }
+  else if (act === 'bulk-dup') {
+    remember(); let id = S.companies.reduce((m, c) => Math.max(m, +c.id || 0), 0); const copies = new Set();
+    for (const j of selectedIdx().reverse()) { const c = Object.assign({}, S.companies[j], { id: ++id, name: S.companies[j].name + ' (copy)' }); S.companies.splice(j + 1, 0, c); copies.add(c.id); }
+    tbl.sel = copies; renderAll();
+  }
+  else if (act === 'bulk-apply') {
+    const k = $('#bulk-field').value, op = $('#bulk-op').value, raw = $('#bulk-val').value;
+    if (raw === '') { $('#bulk-val').focus(); return; }
+    const v = +raw; remember();
+    for (const j of selectedIdx()) { const c = S.companies[j], old = +c[k] || 0; if (k === '__curve') { F.scaleCurve(c, v / 100); continue; } c[k] = op === 'set' ? v : op === 'add' ? old + v : Math.round(old * v / 100 * 100) / 100; }
+    afterBulk();
+  }
+  else if (act === 'add-company') {
+    const id = S.companies.reduce((m, c) => Math.max(m, +c.id || 0), 0) + 1;
+    S.companies.push(Object.assign({ id, name: 'Company ' + id, profile: 'average', start: cur, killAt: 0, keep: false, rules: true }, { people: +S.newCompany.people, salary: +S.newCompany.salary, other: +S.newCompany.other }, F.profileValues(S.profiles.average)));
+    tbl.q = tbl.profile = tbl.status = ''; renderAll(); const row = $('#co-' + (S.companies.length - 1)); if (row) { row.scrollIntoView({ block: 'center' }); row.querySelector('input[type=text]').select(); }
+  }
+  else if (act === 'reset-companies') { remember(); const D = F.defaults(); for (const k of ['companies', 'profiles', 'intake', 'newCompany', 'rules']) S[k] = D[k]; tbl.sel.clear(); closeDrawer(); renderAll(); }
+  else if (act === 'load-yc') { remember(); S.companies = F.ycCompanies(S); tbl.sel.clear(); renderAll(); }
+  else if (act === 'reroll') { remember(); S.intake.seed = (+S.intake.seed || 1) + 1; S.companies = F.generateCompanies(S); renderAll(); }
+  else if (act === 'remove-all') { remember(); S.companies = []; tbl.sel.clear(); closeDrawer(); renderAll(); flashNote('All companies removed. Undo is at the top, or add them one by one with + Company.'); }
+  else if (act === 'generate') { remember(); S.companies = F.generateCompanies(S); renderAll(); }
+  else if (act === 'apply-profiles') { remember(); S.companies.forEach(c => { if (!c.keep) Object.assign(c, F.profileValues(S.profiles[c.profile] || S.profiles.average)); }); renderAll(); }
+  else if (act === 'goto') { if (tab !== 'companies') openTab('companies'); if (!$('#co-' + i)) { tbl.q = tbl.profile = tbl.status = ''; renderTable(); } const row = $('#co-' + i); if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400); } }
+  else if (act === 'undo') undo();
+  else if (act === 'base-case') { const T = drTarget(), b = T && baseCase(T.obj); if (!b) return; remember(); Object.assign(T.obj, b, { id: T.obj.id }); recompute(); renderRows(); renderDrawer(); }
+  else if (act === 'reset') { remember(); S = F.defaults(); renderAll(); }
+  else if (act === 'load-optimal') { remember(); S = F.optimalPlan(); tbl.sel.clear(); closeDrawer(); renderAll(); }
+  else if (act === 'save-file') download('factory-scenario.json', JSON.stringify(S, null, 2), 'application/json');
+  else if (act === 'open-file') $('#file').click();
+  else if (act === 'import-companies') { if (!F.importCompanies) fileError('This page is out of date. Reload it (⌘R) to use Import.'); else $('#co-file').click(); }
+  else if (act === 'export-companies') download('factory-companies.json', JSON.stringify(F.exportCompanies(S), null, 1), 'application/json');
+  else if (act === 'csv') {
+    e.preventDefault();
+    const head = ['Month', 'Capital in', 'Follow-on round', 'Gross profit', 'Partners', 'Staff', 'Fixed costs', 'Company salaries', 'Company other costs', 'Wind-down', "Founders' share", 'Equity funding', 'Result', 'Sold stakes', 'Paid to cap table', 'Cash'];
+    const rows = RES.months.map(x => [cal(x.m), x.capital, x.raised, x.grossProfit, -x.partners, -x.staff, -x.fixed, -x.coPeople, -x.coOther, -x.windDown, -x.founderShare, -x.funding, x.net, x.exits, -x.dist, x.cash].map((v, k) => k ? Math.round(v) : v).join(','));
+    download('factory-month-by-month.csv', '﻿' + [head.map(h => '"' + h + '"').join(',')].concat(rows).join('\r\n'), 'text/csv');
+  }
+});
+// Double-click adds a milestone on empty chart space, or removes the one clicked. A single click changes nothing.
+document.addEventListener('dblclick', e => {
+  if (!e.target.closest) return;
+  const pt = e.target.closest('#dr-chart [data-pt]'), bg = e.target.closest('#dr-chart [data-act="pt-bg"]');
+  if (!pt && !bg) return;
+  const T = drTarget(); if (!T) return; remember();
+  if (pt) T.obj.curve.splice(+pt.dataset.pt, 1); else (T.obj.curve = T.obj.curve || []).push(drChartPos(e));
+  recompute(); refreshDrawer(true);
+});
+document.addEventListener('focusout', () => { editing = null; });
+document.addEventListener('keydown', e => {
+  // ⌘Z / Ctrl+Z undoes the last change, except inside a text box, where it undoes typing as usual
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !(e.target.matches && e.target.matches('input[type=text],input[type=search],input[type=number],textarea'))) { e.preventDefault(); return undo(); }
+  if (DR && e.key === 'Escape') { closeDrawer(); e.stopImmediatePropagation(); return; }
+  if (DR) return;
+  if (tab !== 'companies' || !tbl.sel.size) return;
+  const typing = e.target.matches('input:not([type=checkbox]),select,textarea');
+  if (e.key === 'Escape') { tbl.sel.clear(); renderRows(); }
+  else if (!typing && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); $('[data-act="bulk-del"]').click(); }
+});
+function flashNote(text) { const n = $('#tbl-count'); if (!n) return; n.textContent = text; n.classList.add('note'); setTimeout(() => { n.classList.remove('note'); renderRows(); }, 3500); }
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { const s = JSON.parse(t); const up = s; if (up && up.format === F.exportCompanies({}).format) return importCompanies(up); if (!up || up.version !== 5 || !Array.isArray(up.companies)) throw 0; remember(); S = withDefaults(up); renderAll(); } catch (err) { $('#status').insertAdjacentHTML('afterbegin', '<div class="kpi bad" style="grid-column:1/-1;padding-left:0"><div class="v">Could not read that file. Pick one saved with Save in this version.</div></div>'); } });
+  e.target.value = '';
+});
+// A companies file replaces every company except the real ones (marked keep).
+function importCompanies(data) {
+  const r = F.importCompanies(S, data);
+  remember(); S.companies = r.companies; if (r.intake) S.intake = r.intake; tbl.sel.clear(); closeDrawer();
+  renderAll(); if (tab !== 'companies') openTab('companies');
+  flashNote('Imported ' + r.added + ' compan' + (r.added === 1 ? 'y' : 'ies') + (r.title ? ' from “' + r.title + '”' : '') + (r.replaced ? ', ' + r.replaced + ' real compan' + (r.replaced === 1 ? 'y' : 'ies') + ' updated' : '') + (r.skipped ? ', ' + r.skipped + ' skipped' : '') + (r.intake ? ', intake settings applied' : '') + (r.unplaced ? ', ' + r.unplaced + ' did not fit in the period' : '') + '. Undo is at the top.');
+}
+function fileError(text) { $('#status').insertAdjacentHTML('afterbegin', '<div class="kpi bad" style="grid-column:1/-1;padding-left:0"><div class="v">' + esc(text) + '</div></div>'); }
+$('#co-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { let d; try { d = JSON.parse(t); } catch (err) { return fileError('Could not read ' + f.name + ': it is not valid JSON.'); } try { importCompanies(d); } catch (err) { fileError('Could not import ' + f.name + '. ' + err.message); } });
+  e.target.value = '';
+});
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+function monthAt(svg, e) { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W; return Math.max(1, Math.min(H(), Math.round((sx - PL) / PW * (H() - 1)) + 1)); }
+const tip = $('#tip');
+function placeTip(e) { tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, e.clientY - h - 10)) + 'px'; }
+// Drag a company's bar in the timeline to move its start month.
+document.addEventListener('pointerdown', e => {
+  const pt = e.target.closest && e.target.closest('#dr-chart [data-pt]');
+  if (pt && e.button === 0) { ptDrag = { k: +pt.dataset.pt, x0: e.clientX, y0: e.clientY, moved: false }; e.preventDefault(); return; }
+  const g = e.target.closest && e.target.closest('[data-drag]');
+  if (!g || e.button !== 0) return;
+  const svg = g.ownerSVGElement, r = svg.getBoundingClientRect(), i = +g.dataset.drag;
+  drag = { g, i, x0: e.clientX, scale: r.width / GANTT.gw, from: +S.companies[i].start, to: +S.companies[i].start, moved: false };
+  svg.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+function dragMove(e) {
+  if (!drag) return false;
+  const dx = e.clientX - drag.x0;
+  if (!drag.moved && Math.abs(dx) < 4) return true;
+  if (!drag.moved) { drag.moved = true; drag.g.classList.add('dragging'); document.body.classList.add('dragging'); }
+  const stepPx = GANTT.w1 * drag.scale;
+  drag.to = Math.max(1, Math.min(H(), drag.from + Math.round(dx / stepPx)));
+  drag.g.setAttribute('transform', `translate(${(drag.to - drag.from) * GANTT.w1},0)`);
+  const c = S.companies[drag.i];
+  tip.textContent = `${c.name}: starts ${cal(drag.to)} (month ${drag.to})` + (drag.to !== drag.from ? `, was ${cal(drag.from)}` : '');
+  placeTip(e);
+  return true;
+}
+document.addEventListener('pointerup', e => {
+  if (ptDrag) {
+    const moved = ptDrag.moved; ptDrag = null; document.body.classList.remove('dragging'); tip.style.display = 'none';
+    if (moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); recompute(); refreshDrawer(true); }
+    return;
+  }
+  if (!drag) return;
+  const d = drag; drag = null; document.body.classList.remove('dragging'); tip.style.display = 'none';
+  if (!d.moved) return;
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+  if (d.to !== d.from) { remember(); S.companies[d.i].start = d.to; recompute(); renderRows(); }
+  else d.g.removeAttribute('transform');
+});
+document.addEventListener('pointercancel', () => { if (drag) { drag.g.removeAttribute('transform'); drag = null; document.body.classList.remove('dragging'); } });
+window.addEventListener('resize', () => { if (tab === 'companies') renderMain(); });
+document.addEventListener('pointermove', e => {
+  if (ptMove(e)) return;
+  if (dragMove(e)) return;
+  document.querySelectorAll('svg[data-chart] .hover').forEach(l => l.setAttribute('visibility', 'hidden'));
+  const svg = e.target.closest && e.target.closest('svg[data-chart]');
+  if (svg && charts[svg.dataset.chart]) {
+    const C = charts[svg.dataset.chart], m = monthAt(svg, e), x = PL + PW * (m - 1) / Math.max(1, H() - 1), hl = svg.querySelector('.hover');
+    hl.setAttribute('x1', x); hl.setAttribute('x2', x); hl.setAttribute('visibility', 'visible');
+    tip.textContent = '';
+    const h = document.createElement('div'); h.className = 'h'; h.textContent = cal(m) + ' · month ' + m; tip.appendChild(h);
+    const add = (label, value, color, cls) => { const r = document.createElement('div'); r.className = 'r ' + (cls || ''); const s = document.createElement('span'); if (color) { const k = document.createElement('i'); k.style.borderColor = color; s.appendChild(k); } s.appendChild(document.createTextNode(label)); const b = document.createElement('b'); b.textContent = value; r.append(s, b); tip.appendChild(r); };
+    let tot = 0;
+    for (const row of C.rows) { add(row.label, C.fmt(row.values[m - 1]), row.color); if (row.stacked) tot += row.values[m - 1]; }
+    if (C.total) add('Total', C.fmt(tot), null, 'tot');
+    return placeTip(e);
+  }
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (el) { tip.textContent = el.dataset.tip; return placeTip(e); }
+  tip.style.display = 'none';
+});
+$('#play').addEventListener('click', () => {
+  if (playing) { clearInterval(playing); playing = null; $('#play').textContent = 'Play'; return; }
+  if (cur >= H()) cur = 1; $('#play').textContent = 'Pause';
+  playing = setInterval(() => { setCursor(cur + 1); if (cur >= H()) { clearInterval(playing); playing = null; $('#play').textContent = 'Play'; } }, 120);
+});
+
+renderAll(); openTab('team');
+</script>
+</body>
+</html>
