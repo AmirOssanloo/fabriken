@@ -81,7 +81,7 @@ ok('past the threshold the company is spun off the month after, and the factory 
 const peak = Math.max(...ts.users);
 ok('after the spin-off it grows past its factory ceiling, up to ceiling × potential', peak > 200 && peak <= 1000 + 1e-9, 'ceiling 200, potential 5, peak ' + Math.round(peak) + ' customers');
 const soldM = ts.soldAt, before = Rs.months[soldM - 2], at = Rs.months[soldM - 1];
-ok('it is sold 24 months after the spin-off and the factory gets its stake in cash', soldM === 25 && Math.abs(ts.exitCash[soldM] - ts.own[soldM] * ts.mrr[soldM] * 12 * sp.val.multiple) < 1 && Math.abs(at.exits - ts.exitCash[soldM]) < 1 && ts.lastMonth === soldM && at.stake === 0, kr(ts.exitCash[soldM]) + ' for ' + (ts.own[soldM] * 100).toFixed(1) + '%');
+ok('it is sold 24 months after the spin-off and the factory gets its stake in cash', soldM === 25 && Math.abs(ts.exitCash[soldM] - ts.own[soldM] * ts.mrr[soldM] * 12 * F.multipleOf(sp, ts.profile)) < 1 && Math.abs(at.exits - ts.exitCash[soldM]) < 1 && ts.lastMonth === soldM && at.stake === 0, kr(ts.exitCash[soldM]) + ' for ' + (ts.own[soldM] * 100).toFixed(1) + '%');
 ok('each tripling of revenue after the spin-off costs another 15% dilution', ts.own[soldM] < ts.own[2] && Math.abs(ts.own[soldM] - 0.4 * Math.pow(0.85, Math.log(ts.mrr[soldM] / ts.mrr[1]) / Math.log(3))) < 1e-9, (ts.own[2] * 100).toFixed(1) + '% → ' + (ts.own[soldM] * 100).toFixed(1) + '%');
 for (const c of F.checks(Rs)) if (!c.ok) ok(c.text, false);
 const Is = F.investorReturns(Rs, sp);
@@ -134,9 +134,9 @@ ok('outliers set to 100% means every spin-off is one, not none', F.generateCompa
 const open0 = mini({ companies: [co({ maxUsers: 0, curve: [{ m: 1, n: 100 }, { m: 12, n: 120 }], tailMode: 'add', tail: 3, potential: 1 })] }), Ropen = F.run(open0), plain = F.customersOf(open0.companies[0], 96);
 ok('a spun-off company without a ceiling just follows its own curve', Ropen.companies[0].spunAt === 1 && Ropen.companies[0].users.every((v, m) => m < 1 || Math.abs(v - plain[m]) < 1e-9), Math.round(Ropen.companies[0].users[96]) + ' customers at month 96');
 const edge = mini({ companies: [co({ curve: [{ m: 1, n: 10 }, { m: 95, n: 80 }, { m: 96, n: 90 }], tail: 0, potential: 1 })] }), Redge = F.run(edge), te = Redge.companies[0], fe = F.founders(Redge, edge)[0];
-ok('a spin-off in the very last month still gives the founder their part', te.spunAt === 96 && Math.abs(fe.paper - te.mrr[96] * 12 * edge.val.multiple * 0.5 * 0.8) < 1, kr(fe.paper) + ' on paper');
+ok('a spin-off in the very last month still gives the founder their part', te.spunAt === 96 && Math.abs(fe.paper - te.mrr[96] * 12 * F.multipleOf(edge, te.profile) * 0.5 * 0.8) < 1, kr(fe.paper) + ' on paper');
 const noOwn = mini({ spin: Object.assign({}, F.defaults().spin, { own: 0 }), companies: [co({ potential: 1, exitAfter: 12, failAfter: 0 })] }), Rno = F.run(noOwn), fno = F.founders(Rno, noOwn)[0];
-ok('if the factory keeps nothing at a spin-off, the founder gets the whole sale less the rounds', Rno.summary.totals.exits === 0 && fno.cash > 0 && Math.abs(fno.cash - Rno.companies[0].mrr[13] * 12 * noOwn.val.multiple * Rno.companies[0].dil[13]) < 1, kr(fno.cash));
+ok('if the factory keeps nothing at a spin-off, the founder gets the whole sale less the rounds', Rno.summary.totals.exits === 0 && fno.cash > 0 && Math.abs(fno.cash - Rno.companies[0].mrr[13] * 12 * F.multipleOf(noOwn, Rno.companies[0].profile) * Rno.companies[0].dil[13]) < 1, kr(fno.cash));
 // the spin-off itself must not make a stake worth less
 const cross = mini({ companies: [co({ curve: [{ m: 1, n: 60 }, { m: 12, n: 84 }], tailMode: 'pct', tail: 3, potential: 2 })] }), Rc = F.run(cross), tc = Rc.companies[0];
 ok('crossing the spin-off threshold does not cut the value of the factory\'s stake', tc.spunAt > 1 && Rc.months[tc.spunAt].stake >= Rc.months[tc.spunAt - 1].stake * 0.97, 'spun off in month ' + tc.spunAt + ': stake ' + kr(Rc.months[tc.spunAt - 1].stake) + ' → ' + kr(Rc.months[tc.spunAt].stake));
@@ -207,4 +207,25 @@ ok('the many futures give ranges for investors and founders', fu.pWoundUp === fu
   'total multiple ' + fu.inv.tvpi.map(v => v.toFixed(2)).join('/') + '×, ' + Math.round(fu.inv.pTvpi[1] * 100) + '% of futures at 1× or more');
 console.log('  200 futures in ' + (Date.now() - t0) + ' ms: the factory runs out of money and is wound up in ' + Math.round(fu.pCashOut * 100) + '%, gap P10/50/90 ' + fu.gap.map(v => Math.round(v / 1e6) + 'M').join('/') + ', profitable month P10/50/90 ' + fu.breakEven.join('/') + ', success ' + fu.success.map(v => Math.round(v * 100) + '%').join('/'));
 console.log(failed ? '\n' + failed + ' check(s) failed' : '\nAll checks passed');
+// value multiples per profile, the example future, cash by month and why futures fail
+{
+  const M = F.defaults();
+  ok('each profile has its own multiple, and a plan without them uses the single multiple', F.multipleOf(M, 'strong') === 8 && F.multipleOf(M, 'average') === 4 && F.multipleOf(M, 'weak') === 2 && F.multipleOf(M, 'none') === 5 && F.multipleOf(Object.assign({}, M, { val: { multiple: 5 } }), 'strong') === 5);
+  const fx = F.futures(M, 41), ex = F.drawFuture(M, fx.example.k), Rx = F.run(ex), Ix = F.investorReturns(Rx, ex);
+  ok('the example future is drawn again from its number and is the middle future by the total multiple', Math.abs(Ix.end.tvpi - fx.example.tvpi) < 1e-12 && Math.abs(fx.example.tvpi - fx.inv.tvpi[1]) < 1e-12, fx.example.tvpi.toFixed(2) + '×');
+  ok('cash by month gives a low, middle and high value for every month', fx.cashByMonth.length === M.years * 12 && fx.cashByMonth.every(q => q[0] <= q[1] && q[1] <= q[2]));
+  ok('why futures fail splits the futures into those that are wound up and those that last', fx.whyFail.n[0] + fx.whyFail.n[1] === 41 && fx.whyFail.n[0] === Math.round(fx.pWoundUp * 41), fx.whyFail.n.join(' wound up, ') + ' last');
+  const so = F.sensitivityOf(M, null, 21);
+  ok('the sensitivity ranking also gives the chance of running out', so.pOut >= 0 && so.pOut <= 1, Math.round(so.pOut * 100) + '%');
+}
+
+console.log('\nThe two plans in the design');
+{
+  const d = F.planOf('deck'), c = F.planOf('custom');
+  ok('both plans run 12 years with no staff beyond the partners', d.years === 12 && c.years === 12 && !d.staff.length && !c.staff.length);
+  ok('the deck plan raises 100 MSEK, the custom plan 110 MSEK in two tranches', d.capital.reduce((a, k) => a + k.amount, 0) === 100e6 && c.capital.length === 2 && c.capital.reduce((a, k) => a + k.amount, 0) === 110e6);
+  const fd = F.futures(d, 60, { light: true }), fc = F.futures(c, 60, { light: true });
+  ok('the deck plan runs out of money more often than the custom plan', fd.pCashOut > fc.pCashOut, Math.round(fd.pCashOut * 100) + '% against ' + Math.round(fc.pCashOut * 100) + '%');
+}
+
 process.exit(failed ? 1 : 0);

@@ -97,9 +97,11 @@
       // What a founder could earn in a job instead (Founders tab).
       founder: { altSalary: 65000 },
       // Value of the factory's stakes: annual revenue run rate × multiple. Stopped companies are worth nothing.
+      // `multiples` sets the multiple per profile (breakout, steady, weak); a profile without one, and a plan saved before
+      // multiples per profile existed, uses `multiple`. 8×, 4× and 2× is the partners' judgement (Dec 2026).
       // `own` is the factory's share of a company still inside the factory. 0 = what it will hold after a spin-off and its round
       // (spin.own less spin.dilution: 40%). The founder can demand that spin-off, so a company is not valued above it while it waits.
-      val: { multiple: 5, own: 0, preRevenue: 0 },
+      val: { multiple: 5, multiples: { strong: 8, average: 4, weak: 2 }, own: 0, preRevenue: 0 },
       companies: [],
     };
     S.companies = ycCompanies(Object.assign({}, S, { companies: realCompanies(S) }));
@@ -320,14 +322,40 @@
     return S;
   }
 
+  // The two plans drawn in the design (Dec 2026). Twelve years, the Factory's own odds, the four partners and no other staff.
+  //   deck    100 MSEK in month 1, 20 companies a year, review in month 12. Runs out of money in about 92% of futures.
+  //   custom  60 MSEK in month 1 and 50 MSEK in month 24, 10 companies a year, review in month 8. Runs out in about 40%.
+  // The tool opens on deck, which is the baseline.
+  function planOf(key) {
+    const S = defaults();
+    S.years = 12;
+    applySource(S, 'factory');
+    S.raise = Object.assign({}, S.raise, { on: false });
+    S.staff = [];
+    S.partners.forEach(p => { delete p.end; });
+    if (key === 'custom') {
+      S.capital = [{ label: 'Raise 1', month: 1, amount: 60e6 }, { label: 'Raise 2', month: 24, amount: 50e6 }];
+      Object.assign(S.intake, { y1: 10, later: 10, years: 12 });
+      S.rules.reviewMonth = 8;
+    } else {
+      S.capital = [{ label: 'Raise 1', month: 1, amount: 100e6 }];
+      Object.assign(S.intake, { y1: 20, later: 20, years: 12 });
+      S.rules.reviewMonth = 12;
+    }
+    S.companies = generateCompanies(Object.assign({}, S, { companies: S.companies.filter(c => c.keep) }));
+    return S;
+  }
+  const PLANS = [{ key: 'deck', label: 'Deck plan', baseline: true }, { key: 'custom', label: 'Custom plan' }];
+
   function windUpOf(S) { return Object.assign({ recover: 50 }, S.windUp); }
   function spinOf(S) { return Object.assign({ mrr: 0, own: 50, dilution: 20, growth: 6, tail10: 10, maxPotential: 100, later: 15 }, S.spin); }
   function investorsOf(S) { return Object.assign({ own: 33, distPct: 30, reserve: 12 }, S.investors); }
   function exitOf(S) { return Object.assign({ rate: 0, fail: 0, payout: 100 }, S.exit); }
   function raiseOf(S) { return Object.assign({ on: false, trigger: 6, months: 24, premium: 100 }, S.raise); }
   const pct01 = v => Math.max(0, Math.min(100, +v || 0)) / 100;
-  // What a running company is worth: annual revenue run rate × the multiple.
-  function worthOf(S) { const V = Object.assign({ multiple: 5, preRevenue: 0 }, S.val); return mrr => Math.max(+V.preRevenue || 0, mrr * 12 * (+V.multiple || 0)); }
+  // What a running company is worth: annual revenue run rate × the multiple for its profile (val.multiples), else val.multiple.
+  function multipleOf(S, profile) { const V = Object.assign({ multiple: 5 }, S.val), M = V.multiples || {}; return M[profile] != null && M[profile] !== '' ? +M[profile] || 0 : +V.multiple || 0; }
+  function worthOf(S) { const V = Object.assign({ preRevenue: 0 }, S.val); return (mrr, profile) => Math.max(+V.preRevenue || 0, mrr * 12 * multipleOf(S, profile)); }
 
   // Everything that describes how a company earns money. Shared by profiles and companies.
   const CURVE_KEYS = ['tailMode', 'tail', 'churn', 'maxUsers', 'price', 'payShare', 'introN', 'introPrice', 'otherRev', 'userCost', 'margin'];
@@ -563,7 +591,7 @@
         const dil = (1 - pct01(SP.dilution)) * Math.pow(1 - later, t.spunMrr > 0 ? Math.max(0, Math.log(topMrr / t.spunMrr) / Math.log(3)) : 0), own = pct01(SP.own) * dil;
         t.dil[m] = dil;
         if (fate.failAfter && m >= t.spunAt + fate.failAfter) { t.phase[m] = 'failed'; t.failedAt = m; t.reason = 'Shut down after its spin-off'; t.mrr[m] = 0; t.users[m] = 0; t.payers[m] = 0; break; }
-        if (fate.exitAfter && m >= t.spunAt + fate.exitAfter) { t.phase[m] = 'sold'; t.soldAt = m; t.own[m] = own; t.exitCash[m] = own * worth(mrr); break; }
+        if (fate.exitAfter && m >= t.spunAt + fate.exitAfter) { t.phase[m] = 'sold'; t.soldAt = m; t.own[m] = own; t.exitCash[m] = own * worth(mrr, t.profile); break; }
         // spun off: its own company now, off the factory's books; the factory keeps a stake
         t.phase[m] = result < 0 ? 'loss' : 'profit';
         t.gp[m] = gp; t.people[m] = peopleCost; t.other[m] = other; t.heads[m] = heads;
@@ -604,7 +632,7 @@
     const ownSet = cos.map((t, i) => { const c = (S.companies || [])[i], o = c ? +c.own : 0; return o > 0 ? Math.min(100, o) / 100 : own; });
     // from the month the factory is wound up its stakes are sold: it holds nothing
     const ownAt = (i, m) => cos[i].gone && m >= cos[i].gone ? 0 : cos[i].off[m] || cos[i].phase[m] === 'sold' ? cos[i].own[m] : ownSet[i];
-    const worthAt = (t, m) => { const ph = t.phase[m]; return !ph || ph === 'wind' || ph === 'sold' || ph === 'failed' ? 0 : worth(t.mrr[m]); };
+    const worthAt = (t, m) => { const ph = t.phase[m]; return !ph || ph === 'wind' || ph === 'sold' || ph === 'failed' ? 0 : worth(t.mrr[m], t.profile); };
     return { V, own, ownAt, worthAt };
   }
 
@@ -633,7 +661,7 @@
       rows.forEach(x => { x.share = all ? x.stake / all : 0; });
       return rows;
     };
-    return { months, at, own, spunOwn, multiple: +V.multiple || 0 };
+    return { months, at, own, spunOwn, multiple: +V.multiple || 0, multiples: Object.assign({}, V.multiples) };
   }
 
   // The factory's books, month by month.
@@ -869,8 +897,8 @@
       let months = 0, profit = 0;
       for (let m = 1; m <= H; m++) { const ph = t.phase[m]; if (ph && ph !== 'sold' && ph !== 'failed') months++; profit += t.toFounder[m]; }
       // the founder's part of the company × what the rounds have left of it (a spin-off in the very last month has had only its first round)
-      const cash = t.soldAt ? worth(t.mrr[t.soldAt]) * mine * t.dil[t.soldAt] : 0;
-      const paper = t.spunAt && !t.soldAt && !t.failedAt ? worth(t.mrr[H]) * mine * (t.dil[H] || first) : 0;
+      const cash = t.soldAt ? worth(t.mrr[t.soldAt], t.profile) * mine * t.dil[t.soldAt] : 0;
+      const paper = t.spunAt && !t.soldAt && !t.failedAt ? worth(t.mrr[H], t.profile) * mine * (t.dil[H] || first) : 0;
       const outcome = t.failedAt ? 'failed' : t.soldAt ? 'sold' : t.spunAt ? 'spun' : t.closedAt ? 'closed' : t.killedAt ? (/^No customer/.test(t.reason) ? 'none' : 'review') : 'running';
       const salary = months * t.salary, job = months * alt;
       return { name: t.name, profile: t.profile, outcome, months, salary, profit, cash, paper, job, gain: salary + profit + cash + paper - job, gainCash: salary + profit + cash - job };
@@ -891,17 +919,17 @@
   // Real companies and every other setting stay as they are.
   // `opt.light` leaves out the founders (used by the sensitivity runs).
   function futures(S, n, opt) {
-    const H = S.years * 12, Y = Math.ceil(H / 12), out = [], base = (+S.intake.seed || 1) * 1000, sdS = Math.max(0, +S.intake.shared || 0) / 100, light = opt && opt.light;
+    const H = S.years * 12, Y = Math.ceil(H / 12), out = [], light = opt && opt.light;
     let people = [];
+    const cash = [];
     for (let k = 1; k <= n; k++) {
-      const seed = base + k, shared = sdS > 0 ? Math.exp(rng(seed * 31 + 7).normal() * sdS - sdS * sdS / 2) : 1;
-      const s = Object.assign({}, S, { intake: Object.assign({}, S.intake, { seed }) });
-      s.companies = generateCompanies(s, { shared });
+      const s = drawFuture(S, k), seed = s.intake.seed;
       const R = run(s), V = valuation(R, s), I = investorReturns(R, s, V), gen = R.companies.filter((t, j) => !s.companies[j].keep && t.start >= 1 && t.start <= H);
       const yearEnd = []; for (let y = 1; y <= Y; y++) { const x = I.months[Math.min(H, y * 12) - 1]; yearEnd.push({ dpi: x.dpi, tvpi: x.tvpi }); }
       // in a future where the factory is wound up, the companies it never got to judge count by the profile they drew
       const made = t => R.summary.woundUpAt ? t.profile === 'strong' || t.profile === 'average' : !t.killedAt;
-      out.push({ cashOut: R.summary.cashOut, woundUp: R.summary.woundUpAt, gap: R.summary.capitalNeed, minCash: R.summary.minCash, breakEven: R.summary.breakEven, endCash: R.summary.endCashOwn,
+      if (!light) cash.push(R.months.map(r => r.cash));
+      out.push({ k, seed, minCashMonth: R.summary.minCashMonth, cashOut: R.summary.cashOut, woundUp: R.summary.woundUpAt, gap: R.summary.capitalNeed, minCash: R.summary.minCash, breakEven: R.summary.breakEven, endCash: R.summary.endCashOwn,
         success: gen.length ? gen.filter(made).length / gen.length : 0,
         raised: R.summary.raised, own: I.end.own, tvpi: I.end.tvpi, dpi: I.end.dpi, irr: I.irr == null ? -1 : I.irr, back: I.end.cashBack, paper: I.end.paper,
         spun: R.summary.spun, sold: R.summary.sold, yearEnd,
@@ -910,10 +938,18 @@
       if (!light) people = people.concat(founders(R, s));
     }
     const col = k => out.map(r => r[k]), q3 = arr => [0.1, 0.5, 0.9].map(p => quantile(arr, p)), be = out.map(r => r.breakEven || Infinity);
+    // the example future: the middle one by the investors' total multiple, from these same draws (drawFuture(S, example.k) gives it back)
+    const mid = out.slice().sort((a, b) => a.tvpi - b.tvpi)[Math.floor((n - 1) / 2)];
+    // why futures fail: futures that are wound up against those that last, the typical value of each
+    const gone = out.filter(r => r.woundUp), kept = out.filter(r => !r.woundUp), med = (a, key) => a.length ? quantile(a.map(r => r[key]), 0.5) : null;
+    const whyFail = { n: [gone.length, kept.length], success: [med(gone, 'success'), med(kept, 'success')], spun: [med(gone, 'spun'), med(kept, 'spun')], minCashMonth: [med(gone, 'minCashMonth'), med(kept, 'minCashMonth')] };
     const share = f => out.filter(f).length / n;
     // how the futures spread over the total multiple
     const edges = [0.5, 1, 1.5, 2, 3, 5, 10], hist = edges.concat([Infinity]).map((hi, i) => ({ lo: i ? edges[i - 1] : 0, hi, p: share(r => r.tvpi >= (i ? edges[i - 1] : -Infinity) && r.tvpi < hi) }));
-    return { n, pCashOut: share(r => r.cashOut), pWoundUp: share(r => r.woundUp), woundUpAt: q3(out.filter(r => r.woundUp).map(r => r.woundUp)), cashOutAt: q3(out.filter(r => r.cashOut).map(r => r.cashOut)), peak: q3(col('peak')), pOver: share(r => r.over), gap: q3(col('gap')), minCash: q3(col('minCash')), pNeverProfit: share(r => !r.breakEven),
+    return { n, example: mid ? { k: mid.k, seed: mid.seed, tvpi: mid.tvpi } : null, whyFail,
+      // cash at the end of each month across the futures: [P10, P50, P90]; a wound-up future keeps the cash it had left
+      cashByMonth: light ? null : Array.from({ length: H }, (x, m) => q3(cash.map(c => c[m]))),
+      pCashOut: share(r => r.cashOut), pWoundUp: share(r => r.woundUp), woundUpAt: q3(out.filter(r => r.woundUp).map(r => r.woundUp)), cashOutAt: q3(out.filter(r => r.cashOut).map(r => r.cashOut)), peak: q3(col('peak')), pOver: share(r => r.over), gap: q3(col('gap')), minCash: q3(col('minCash')), pNeverProfit: share(r => !r.breakEven),
       breakEven: q3(be), success: q3(col('success')), endCash: q3(col('endCash')),
       raised: q3(col('raised')), own: q3(col('own')), spun: q3(col('spun')), sold: q3(col('sold')),
       inv: { tvpi: q3(col('tvpi')), dpi: q3(col('dpi')), irr: q3(col('irr')), back: q3(col('back')), paper: q3(col('paper')),
@@ -921,6 +957,16 @@
         pDpi: { any: share(r => r.back > 0), half: share(r => r.dpi >= 0.5), 1: share(r => r.dpi >= 1) }, hist,
         byYear: Array.from({ length: Y }, (x, y) => ({ y: y + 1, dpi: q3(out.map(r => r.yearEnd[y].dpi)), tvpi: q3(out.map(r => r.yearEnd[y].tvpi)) })) },
       founders: light ? null : founderSummary(people) };
+  }
+
+  // Future number k of the many futures: the generated companies drawn again with seed base + k, at a true success rate
+  // drawn around the one set (intake.shared). Real companies and every other setting stay. futures() uses the same draws.
+  function drawFuture(S, k) {
+    const base = (+S.intake.seed || 1) * 1000, sdS = Math.max(0, +S.intake.shared || 0) / 100, seed = base + k;
+    const shared = sdS > 0 ? Math.exp(rng(seed * 31 + 7).normal() * sdS - sdS * sdS / 2) : 1;
+    const s = Object.assign({}, S, { intake: Object.assign({}, S.intake, { seed }) });
+    s.companies = generateCompanies(s, { shared });
+    return s;
   }
 
   // The assumptions that could be wrong, each with a low and a high value. Used to rank what the result depends on most.
@@ -934,7 +980,9 @@
       D('success', 'Companies that succeed', [pts(I.success, -10) + '%', s => { s.intake.success = pts(I.success, -10); }], [pts(I.success, 10) + '%', s => { s.intake.success = pts(I.success, 10); }]),
       D('breakout', 'Breakouts among them', [pts(I.breakout, -10) + '%', s => { s.intake.breakout = pts(I.breakout, -10); }], [pts(I.breakout, 10) + '%', s => { s.intake.breakout = pts(I.breakout, 10); }]),
       D('tail', 'Spin-offs that grow 10× past the ceiling', ['3%', s => { s.spin.tail10 = 3; }], ['17%', s => { s.spin.tail10 = 17; }]),
-      D('multiple', 'Value per krona of yearly revenue', [r1(V.multiple * 0.6) + '×', s => { s.val.multiple = V.multiple * 0.6; }], [r1(V.multiple * 1.6) + '×', s => { s.val.multiple = V.multiple * 1.6; }]),
+      D('multiple', 'Value per krona of yearly revenue', ...(() => { const M = V.multiples || {}, ks = Object.keys(M), lab = f => ks.length ? ks.map(k => r1(+M[k] * f) + '×').join(', ') : r1(V.multiple * f) + '×';
+        const set = f => s => { s.val.multiple = V.multiple * f; if (ks.length) { s.val.multiples = {}; ks.forEach(k => { s.val.multiples[k] = +M[k] * f; }); } };
+        return [[lab(0.6), set(0.6)], [lab(1.6), set(1.6)]]; })()),
       D('price', 'Prices', ['−30%', scale(['price'], 0.7)], ['+30%', scale(['price'], 1.3)]),
       D('growth', 'Monthly growth, Strong and Average', ['−3 points', s => { for (const k of ['strong', 'average']) if (s.profiles[k].tailMode === 'pct') s.profiles[k].tail = Math.max(0, +P[k].tail - 3); }], ['+3 points', s => { for (const k of ['strong', 'average']) if (s.profiles[k].tailMode === 'pct') s.profiles[k].tail = +P[k].tail + 3; }]),
       D('intake', 'New companies a year', ['−40%', s => { s.intake.y1 = Math.round(+I.y1 * 0.6); s.intake.later = Math.round(+I.later * 0.6); }], ['+40%', s => { s.intake.y1 = Math.round(+I.y1 * 1.4); s.intake.later = Math.round(+I.later * 1.4); }]),
@@ -948,11 +996,12 @@
     ].concat(RZ.on ? [D('premium', 'Price of a follow-on round', [Math.round(+RZ.premium * 0.6) + '% of value', s => { s.raise.premium = +RZ.premium * 0.6; }], [Math.round(+RZ.premium * 1.4) + '% of value', s => { s.raise.premium = +RZ.premium * 1.4; }])] : []);
   }
   // One driver: the typical (median) future with the low and with the high value, on the same draws.
-  //   minCash: lowest cash on the planned capital (below zero = more capital needed); tvpi, dpi: first investors' multiples at the end.
+  //   minCash: lowest cash on the planned capital (below zero = more capital needed); tvpi, dpi: first investors' multiples at the end;
+  //   pOut: share of futures that run out of money.
   // `side` ('lo' or 'hi') runs only that half, so a page can do the work in small steps.
   function sensitivityOf(S, d, n, side) {
     const go = f => { const s = JSON.parse(JSON.stringify(S)); for (const k of ['spin', 'exit', 'raise', 'val']) s[k] = Object.assign({}, s[k]); if (f) f(s); const r = futures(s, n, { light: true });
-      return { minCash: r.minCash[1], tvpi: r.inv.tvpi[1], dpi: r.inv.dpi[1], pOne: r.inv.pTvpi[1] }; };
+      return { minCash: r.minCash[1], tvpi: r.inv.tvpi[1], dpi: r.inv.dpi[1], pOne: r.inv.pTvpi[1], pOut: r.pCashOut }; };
     if (!d) return go(null);
     const out = { key: d.key, label: d.label };
     if (side !== 'hi') out.lo = Object.assign({ label: d.lo.label }, go(d.lo.f));
@@ -1030,6 +1079,6 @@
     return out;
   }
 
-  return { SOURCES, sourceOf, applySource, windUpOf, OPTIMAL, optimalPlan, valuation, investorReturns, founders, founderSummary, FOUNDER_OUTCOMES, spinOf, investorsOf, exitOf, raiseOf, fateOf, drivers, sensitivity, sensitivityOf, actualsOf, fitToActuals,
-    PROFILE_KEYS, CURVE_KEYS, YC_W19, YC_SOURCE, YC_CALIBRATION, ycTier, ycCompanies, fromRecords, exportCompanies, importCompanies, defaults, migrate, outcomeMix, futures, curveDefaults, generateCompanies, profileValues, customersOf, earnings, companyPath, scaleCurve, run, needs, stress, checks };
+  return { SOURCES, sourceOf, applySource, windUpOf, OPTIMAL, optimalPlan, PLANS, planOf, valuation, investorReturns, founders, founderSummary, FOUNDER_OUTCOMES, spinOf, investorsOf, exitOf, raiseOf, fateOf, drivers, sensitivity, sensitivityOf, actualsOf, fitToActuals,
+    PROFILE_KEYS, CURVE_KEYS, YC_W19, YC_SOURCE, YC_CALIBRATION, ycTier, ycCompanies, fromRecords, exportCompanies, importCompanies, defaults, migrate, outcomeMix, futures, drawFuture, multipleOf, curveDefaults, generateCompanies, profileValues, customersOf, earnings, companyPath, scaleCurve, run, needs, stress, checks };
 });
