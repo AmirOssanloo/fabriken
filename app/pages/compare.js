@@ -1,9 +1,9 @@
 // Compare: this plan against another, side by side.
 import * as store from '../store.js';
-import { state, F, otherPlan, exampleOf, planLabel } from '../store.js';
+import { state, F, otherPlan, exampleOf, planLabel, coversCostsAt, exampleKOf } from '../store.js';
 import { barChart, timeChart, COLORS as C } from '../charts.js';
-import { msek, sek, cal, mult, pct, esc } from '../format.js';
-import { card, cardHead, selectBox, legend, registerCsv, injectCss, icon, dialog, toast } from '../ui.js';
+import { msek, sek, cal, mult, pct, esc, spare, LOW_CASH } from '../format.js';
+import { card, cardHead, selectBox, legend, registerCsv, injectCss, icon, dialog, toast, scopeTag } from '../ui.js';
 import { TIPS } from '../tips.js';
 import { loading, emptyState } from './common.js';
 
@@ -31,7 +31,7 @@ injectCss('compare', `
 const planCache = {};
 const planOfKey = k => planCache[k] || (planCache[k] = F.planOf(k));
 const capText = S => S.capital.filter(c => +c.amount > 0).map(c => Math.round(+c.amount / 1e6)).join(' + ') + ' MSEK';
-const baseLabel = () => (state.baselineKey === 'saved' ? 'Saved baseline' : planLabel(state.baselineKey));
+const baseLabel = () => (state.baselineKey === 'saved' ? 'Saved plan' : planLabel(state.baselineKey));
 function currentLabel() {
   if (state.fileName && !state.edited) return state.fileName;
   if (!state.edited) return planLabel(state.origin);
@@ -41,7 +41,7 @@ let baseEx = { key: '', ex: null };
 function baseExample() {
   const f = state.baseFut;
   if (!f) return null;
-  const k = f.examples && f.examples.middle ? f.examples.middle.k : 1, key = JSON.stringify([k, state.baseS]);
+  const k = exampleKOf(f), key = JSON.stringify([k, state.baseS]);
   if (baseEx.key !== key) baseEx = { key, ex: exampleOf(state.baseS, k) };
   return baseEx.ex;
 }
@@ -64,23 +64,23 @@ let last = null;   // the sides drawn last, for the CSV downloads
 
 // ---------- plans card
 function plansCard(ch, A, B) {
-  return card(cardHead('Plans', 'The baseline is what every change is measured against. Open a saved plan file to add a third.', { menu: false }) +
+  return card(cardHead('Plans', 'The first plan is the one every change is measured against. Open a saved plan file to add a third.', { menu: false }) +
     `<div class="cmp-pickers">
-      <div><div class="lab"><span class="cmp-key base"></span>Baseline</div>${selectBox('cmpA', ch.a, A)}</div>
+      <div><div class="lab"><span class="cmp-key base"></span>Compare with</div>${selectBox('cmpA', ch.a, A)}</div>
       <div><div class="lab"><span class="cmp-key"></span>Plan</div>${selectBox('cmpB', ch.b, B)}</div>
-      <div><div class="lab">Third plan</div><button class="cmp-third" data-action="cmp-open" data-tip="Opens a saved plan file as the plan being worked on, compared here with the baseline">${icon('folder-open', 's14')}Open a saved plan</button></div>
+      <div><div class="lab">Third plan</div><button class="cmp-third" data-action="cmp-open" data-tip="Opens a saved plan file as the plan being worked on, compared here with the first plan">${icon('folder-open', 's14')}Open a saved plan</button></div>
     </div>`);
 }
 
 // ---------- the five numbers
-const notWithin = S => `Not within ${S.years} years`;
+const notWithin = S => `Never, typical`;
 function fiveRows(a, b) {
   const fa = a.fut, fb = b.fut, rows = [];
   const pts = Math.round((fb.pWoundUp - fa.pWoundUp) * 100);
   rows.push(['Runs out of money', `${pct(fa.pWoundUp)} of futures`, `${pct(fb.pWoundUp)} of futures`,
     pts === 0 ? 'The same' : `${Math.abs(pts)} ${Math.abs(pts) === 1 ? 'point' : 'points'} ${pts < 0 ? 'less often, better' : 'more often, worse'}`, pts > 0]);
   const lc = fb.minCash[1] - fa.minCash[1];
-  rows.push(['Lowest cash, typical future', msek(fa.minCash[1]), msek(fb.minCash[1]),
+  rows.push([LOW_CASH + ', typical future', spare(fa.minCash[1]), spare(fb.minCash[1]),
     Math.abs(lc) < 0.05e6 ? 'The same' : `${msek(Math.abs(lc))} ${lc > 0 ? 'higher, better' : 'lower, worse'}`, lc < -0.05e6]);
   const ta = fa.inv.tvpi, tb = fb.inv.tvpi, rng = t => `${mult(t[0]).replace('×', '')}–${mult(t[2])}`;
   const lo = tb[0] - ta[0], hi = tb[2] - ta[2], e = 0.005;
@@ -90,14 +90,14 @@ function fiveRows(a, b) {
   const d = fb.inv.dpi[1] - fa.inv.dpi[1];
   rows.push(['Cash back to investors, typical', mult(fa.inv.dpi[1]), mult(fb.inv.dpi[1]),
     Math.abs(d) < e ? 'The same' : `${mult(Math.abs(d))} ${d > 0 ? 'more, better' : 'less, worse'}`, d < -e]);
-  const fin = v => (v && isFinite(v) ? v : 0), ba = fin(fa.breakEven[1]), bb = fin(fb.breakEven[1]);
-  const bTxt = !ba && !bb ? 'Neither gets there' : !ba ? `Within the ${b.S.years} years, better` : !bb ? `Not within the ${b.S.years} years, worse`
+  const ba = coversCostsAt(fa, a.S), bb = coversCostsAt(fb, b.S);
+  const bTxt = !ba && !bb ? 'Neither gets there' : !ba ? `Gets there, better` : !bb ? `Never gets there, worse`
     : ba === bb ? 'The same' : `${Math.abs(bb - ba)} months ${bb < ba ? 'earlier, better' : 'later, worse'}`;
   rows.push(['Factory covers its costs', ba ? `${cal(a.S, ba)}, typical` : notWithin(a.S), bb ? `${cal(b.S, bb)}, typical` : notWithin(b.S), bTxt, !bb && ba || (ba && bb && bb > ba)]);
   return rows;
 }
 function fiveCard(a, b) {
-  const head = cardHead('The five numbers that decide it', 'The verdict strip for each plan, and what the change does.', { tip: TIPS.compareHeader, extra: '<span class="badge info">All futures</span>' });
+  const head = cardHead('The five numbers that decide it', 'The five headline numbers for each plan, and what the change does.', { tip: TIPS.compareHeader, extra: scopeTag(true) });
   if (!a.fut || !b.fut) return card(head + loading());
   const rows = fiveRows(a, b);
   return card(head + `<table class="cmp-table"><colgroup><col style="width:25%"><col style="width:18%"><col style="width:18%"><col></colgroup>
@@ -132,10 +132,25 @@ const INPUTS = [
   { label: 'Investors', paths: ['investors'], fmt: S => `${(F.ownOf(S) * 100).toFixed(1)}% of the Factory${F.investorsOf(S).preMoney ? `, ${msek(F.investorsOf(S).preMoney, 0)} before the money` : ''}` },
   { label: 'Forecast', paths: ['years', 'startYear', 'startMonth'], fmt: S => `${S.years} years from ${cal(S, 1)}` },
 ];
-const OTHER = { spin: 'Spin-off rules', exit: 'Sales of spin-offs', raise: 'Further raises', windUp: 'Wind-up', response: 'When money runs short', beliefs: 'Beliefs drawn per future',
-  founder: 'Founder pay', newCompany: 'New company costs', profiles: 'Company profiles', loadPct: 'Overhead on salaries', perOperator: 'Companies per operator', seats: 'Going over the seats',
-  autoStaff: 'Hiring operators', salaryGrowth: 'Salary growth', calcMrr: 'Revenue for the cost check', pass: 'Pass marks' };
-const handled = new Set(['capital', 'intake', 'rules', 'seatCap', 'partners', 'staff', 'fixed', 'factoryShare', 'val', 'investors', 'years', 'startYear', 'startMonth', 'companies', 'drawn', 'version', 'rev']);
+// Every other input by the name its own page gives it. A group with many settings is counted, not listed.
+const NAMES = {
+  'spin.own': 'Factory’s share at a spin-off, %', 'spin.dilution': 'Share given up the first time a spin-off raises money, %', 'spin.later': 'Share given up at each later raise, %',
+  'spin.growth': 'Growth a month after a spin-off, %', 'spin.tail10': 'Spin-offs that grow 10 times, %', 'spin.maxPotential': 'Most a spin-off can grow, times',
+  'exit.rate': 'Yearly chance a spin-off is sold, %', 'exit.fail': 'Yearly chance a spin-off shuts down, %', 'exit.payout': 'Share of sale money paid out, %',
+  'raise.on': 'Raise new money when cash runs low', 'raise.trigger': 'New money is raised when cash covers fewer months than', 'raise.months': 'Months of costs a new raise covers', 'raise.premium': 'Price of a new raise, % of the Factory’s value',
+  'windUp.recover': 'Price of stakes when the Factory is closed, % of value',
+  'response.pauseBelow': 'New companies pause when cash covers fewer months than', 'response.sell': 'Stakes are sold when cash is short', 'response.sellFor': 'Months of costs a stake sale covers',
+  'beliefs.draw': 'Beliefs differ from future to future', 'beliefs.width': 'How wide the beliefs vary, %',
+  'founder.altSalary': 'Job the founders are compared with, SEK a month',
+  'newCompany.people': 'People paid in a new company', 'newCompany.salary': 'Salary in a new company, SEK a month', 'newCompany.other': 'Other costs of a new company, SEK a month', 'newCompany.hireMrr': 'Monthly revenue per extra hire, SEK',
+  'seats.extra': 'Extra cost per person over the seats, SEK a month', 'seats.wait': 'New companies wait for a free seat',
+  'autoStaff.on': 'Operators are hired when the team is full', 'autoStaff.salary': 'Salary of an operator hired this way, SEK a month',
+  loadPct: 'Overhead on salaries, %', perOperator: 'Companies one operator can look after', salaryGrowth: 'Salary growth a year, %',
+  'pass.out': 'Pass mark, runs out of money at most, %', 'pass.cashMonths': 'Pass mark, cash to spare in months of costs', 'pass.back': 'Pass mark, money back at least, %', 'pass.cashBack': 'Pass mark, money back in cash alone at least, %', 'pass.agreed': 'Pass marks agreed by',
+};
+const GROUPS = { profiles: 'How each kind of company grows and what it charges' };
+const plain = k => { const t = k.split('.').pop().replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const handled = new Set(['capital', 'intake', 'rules', 'seatCap', 'partners', 'staff', 'fixed', 'factoryShare', 'val', 'investors', 'years', 'startYear', 'startMonth', 'companies', 'drawn', 'version', 'rev', 'calcMrr']);
 function leaves(o, pre, out) {
   if (o == null || typeof o !== 'object') { out[pre] = o; return out; }
   for (const k of Object.keys(o)) leaves(o[k], pre ? pre + '.' + k : k, out);
@@ -151,8 +166,9 @@ function diffRows(A, B) {
     const covered = new Set(INPUTS.flatMap(i => i.paths));
     const ch = [...new Set([...Object.keys(la), ...Object.keys(lb)])].filter(p => !same(la[p], lb[p]) && !covered.has(p ? k + '.' + p : k));
     if (!ch.length) return;
-    const show = l => ch.slice(0, 3).map(p => `${p || k} ${l[p] == null ? 'not set' : typeof l[p] === 'number' ? group(l[p]) : String(l[p])}`).join(', ') + (ch.length > 3 ? ` and ${ch.length - 3} more` : '');
-    rows.push([OTHER[k] || k, show(la), show(lb)]);
+    const val = v => (v == null ? 'Not set' : v === true ? 'Yes' : v === false ? 'No' : typeof v === 'number' ? group(v) : String(v));
+    if (GROUPS[k] || ch.length > 6) { rows.push([GROUPS[k] || plain(k), 'As the plan has it', `${ch.length} ${ch.length === 1 ? 'setting differs' : 'settings differ'}`]); return; }
+    ch.forEach(p => { const full = p ? k + '.' + p : k; rows.push([NAMES[full] || plain(full), val(la[p]), val(lb[p])]); });
   });
   const kept = S => (S.companies || []).filter(c => c.keep).length;
   if (kept(A) !== kept(B) || !same((A.companies || []).filter(c => c.keep), (B.companies || []).filter(c => c.keep))) rows.push(['Companies entered by hand', String(kept(A)), String(kept(B))]);
@@ -177,7 +193,7 @@ const binLab = b => (b.hi == null || !isFinite(b.hi) ? `${b.lo}×+` : b.lo === 0
 const lossShare = f => f.inv.hist.filter(b => b.hi != null && isFinite(b.hi) && b.hi <= 1).reduce((s, b) => s + b.p, 0);
 function distCard(a, b, W) {
   const head = cardHead('How the futures end for investors', `Share of futures by investors’ multiple after ${b.S.years} years, on the same scale for both plans.`,
-    { tip: TIPS.dist, extra: '<span class="badge info">All futures</span>' });
+    { tip: TIPS.dist, extra: scopeTag(true) });
   if (!a.fut || !b.fut) return card(head + loading());
   const yMax = Math.max(...a.fut.inv.hist.map(x => x.p), ...b.fut.inv.hist.map(x => x.p));
   const w = (W.full - 32) / 2;
@@ -200,7 +216,7 @@ registerCsv('cmp-dist', () => {
 const cashLine = s => { const R = s.ex.R, gone = R.summary.woundUpAt; return R.months.map((m, i) => (gone && i + 1 > gone ? null : m.cash)); };
 function cashCard(a, b, W) {
   const head = cardHead('Factory cash', 'Cash at the end of each month in each plan’s example future.',
-    { tip: 'Each plan’s example future is its middle future by investors’ multiple. A line stops in the month that plan runs out of money.', extra: '<span class="badge">Example future</span>' });
+    { tip: 'Each plan’s example future is the one closest to typical on cash back to investors. A line stops in the month that plan runs out of money.', extra: scopeTag(false) });
   if (!a.ex || !b.ex) return card(head + loading('Working out the example futures'));
   const la = cashLine(a), lb = cashLine(b), n = Math.max(la.length, lb.length);
   const pad = l => l.concat(Array(n - l.length).fill(null));
@@ -232,8 +248,8 @@ registerCsv('cmp-cash', () => {
 
 // ---------- empty state
 function emptyCard(a) {
-  return card(`<div class="cmp-empty">${emptyState('Nothing to compare yet', `<span class="text" style="display:block;margin:0 auto">Save the plan you are working on, or open a saved plan file. Its numbers then appear here next to ${esc(the(a))}.</span>`,
-    `<div class="hstack" style="margin-top:4px"><button class="btn primary" data-action="save-file">Save this plan</button><button class="btn outline" data-action="cmp-open">${icon('folder-open', 's14')}Open a saved plan</button></div>`)}</div>`);
+  return card(`<div class="cmp-empty">${emptyState('The same plan is picked twice', `<span class="text" style="display:block;margin:0 auto">Pick another plan in one of the boxes above, change a number on any page, or open a saved plan file. Its numbers then appear here next to ${esc(the(a))}.</span>`,
+    `<div class="hstack" style="margin-top:4px"><button class="btn outline" data-action="cmp-open">${icon('folder-open', 's14')}Open a saved plan</button></div>`)}</div>`);
 }
 
 // ---------- opening a saved plan file
@@ -259,7 +275,10 @@ export default {
   render({ W, view }) {
     if (!state.ex) return loading('Working out the plan');
     const ch = choices();
-    const A = valid(view.cmpA, ch.a, 'base'), B = valid(view.cmpB, ch.b, 'current');
+    // an untouched plan has nothing to set against itself, so the page opens on the other named plan
+    const untouched = !state.edited && !state.fileName && state.origin === state.baselineKey;
+    const other = ch.b.find(o => o[0] !== 'current');
+    const A = valid(view.cmpA, ch.a, 'base'), B = valid(view.cmpB, ch.b, untouched && other ? other[0] : 'current');
     const a = side(A), b = side(B);
     last = { a, b };
     const out = [plansCard(ch, A, B)];

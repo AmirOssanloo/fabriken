@@ -2,9 +2,9 @@
 import { state, F } from '../store.js';
 import { COLORS as C } from '../charts.js';
 import { msek, sek, group, pct, esc, niceTicks } from '../format.js';
-import { card, cardHead, field, tag, segmented, registerCsv, injectCss } from '../ui.js';
+import { card, cardHead, field, tag, segmented, registerCsv, injectCss, scopeTag } from '../ui.js';
 import { TIPS } from '../tips.js';
-import { changedLine, isChanged, updating, loading, emptyState } from './common.js';
+import { changedLine, isChanged, updating, loading, emptyState, baseName } from './common.js';
 
 export const OUTCOME = {
   none: { label: 'Stopped without a customer', color: '#d2ae94' },
@@ -19,10 +19,10 @@ const ORDER = ['none', 'review', 'closed', 'running', 'spun', 'sold', 'failed'];
 const NO_EQUITY = ['none', 'review', 'closed', 'running', 'failed'], EQUITY = ['spun', 'sold'];
 const LOCAL_TIPS = {
   table: 'Averages per founder in each outcome across all futures, in thousand SEK. Equity sold is the founder’s part of a sold company. Equity on paper is the part still held at the end, at the multiples set.',
-  list: 'Every founder in the example future, one per company. Equity deals are left out, because their founders’ terms are their own.',
+  list: 'Every founder in the example future, one per company. Outside companies are left out, because their founders’ terms are their own.',
   deal: 'Where each part of the founder’s deal is set in the plan.',
 };
-const badge = all => `<span class="badge ${all ? 'info' : ''}">${all ? 'All futures' : 'Example future'}</span>`;
+const badge = scopeTag;
 
 injectCss('founders', `
 .fd-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -87,7 +87,7 @@ function header() {
     tile('Get equity', pct(eq), 'of founders', 'Their company is spun off'),
     tile('Stopped early', pct(early), 'of founders', 'Without a customer, or at the review'),
     tile('Still inside at the end', pct(run.share), 'of founders', run.n ? `${pct(run.ahead)} of them are ahead of a job` : ''),
-    tile('Founders', Math.round(fs.n / (futFull.n || 1)), 'in a typical future', names.length ? `Equity deals like ${esc(names.slice(0, 2).join(' and '))} are not counted` : 'One per company'),
+    tile('Founders', Math.round(fs.n / (futFull.n || 1)), 'in a typical future', names.length ? `Outside companies like ${esc(names.slice(0, 2).join(' and '))} are not counted` : 'One per company'),
   ];
   return card(head(desc) + `<div class="fd-tiles">${tiles.join('')}</div>`, { csv: 'fd-header', updating: updating() });
 }
@@ -190,7 +190,7 @@ function dealCard() {
   const S = state.S, SP = F.spinOf(S);
   const rows = [['Salary while inside the Factory', `${sek(S.newCompany.salary)} a month`, 'Set in A new company, on Companies', 'companies'],
     ['Profit share while inside', `${100 - S.factoryShare}% of the company’s profit`, 'Set in Profit share, on Cash & runway', 'cash'],
-    ['At a spin-off', `${100 - SP.own}% of the company, then diluted by its funding rounds`, 'Set in Spin-off, on Investors', 'investors']];
+    ['At a spin-off', `${100 - SP.own}% of the company, a share that shrinks each time the company raises money`, 'Set in Spin-off, on Investors', 'investors']];
   return card(cardHead('The deal', 'What a founder gets, and where each part is set.', { tip: LOCAL_TIPS.deal, menu: false }) +
     `<div class="fd-deal">${rows.map(([k, v, w, go]) => `<div class="r"><span class="k">${k}</span><span class="v">${v}</span><a href="#/${go}">${w}</a></div>`).join('')}</div>`);
 }
@@ -199,7 +199,7 @@ function inputs() {
   const { S, baseS } = state;
   const ctl = `<div class="sentence"><span>A job would pay</span>${field('founder.altSalary', { min: 0, max: 1e6, int: true, w: 'w120', unit: 'SEK', label: 'A job would pay, SEK a month' })}<span>a month</span></div>
     <p class="note">Salary, profit share and the spin-off stake have one home each, listed in The deal above.</p>
-    ${changedLine(['founder.altSalary'], `The baseline compares with a ${sek(baseS.founder.altSalary)} job.`)}`;
+    ${changedLine(['founder.altSalary'], `The ${baseName()} compares with a ${sek(baseS.founder.altSalary)} job.`)}`;
   return card(cardHead('Inputs on this page', 'What founders are compared with. Change it and everything updates.', { menu: false }) +
     `<div><div class="lever"><div class="about"><div class="name">${isChanged(['founder.altSalary']) ? '<span class="dot" aria-label="Changed"></span>' : ''}<span>A job instead</span>${tag('belief')}</div><p>What the same person would earn in a normal job, for the same months.</p></div><div class="controls">${ctl}</div></div></div>`);
 }

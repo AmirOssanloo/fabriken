@@ -2,7 +2,7 @@
 import { state, F, update, applySource } from '../store.js';
 import { timeChart, COLORS as C } from '../charts.js';
 import { msek, sek, cal, calYear, pct, esc, group, niceTicks } from '../format.js';
-import { card, cardHead, field, tag, segmented, selectBox, legend, icon, registerCsv, injectCss, fmtInput, parseInput, getPath, dialog } from '../ui.js';
+import { card, cardHead, field, tag, segmented, selectBox, legend, icon, registerCsv, injectCss, fmtInput, parseInput, getPath, dialog, exHead } from '../ui.js';
 import { TIPS } from '../tips.js';
 import { PROFILE, PROFILE_KEYS, monthCard, monthRow, changedLine, isChanged, baseName, loading, emptyState } from './common.js';
 
@@ -61,10 +61,15 @@ function statusAt(t, m) {
   if (t.off[m]) return 'Spun off';
   const ph = t.phase[m];
   if (ph === 'wind') return 'Winding down';
-  if (t.killedAt && m >= t.killedAt) return 'Stopped';
+  if (t.killedAt && m > t.killedAt) return 'Stopped';
   return { build: 'Building', loss: 'Loss-making', profit: 'Profitable' }[ph] || 'Stopped';
 }
-const INSIDE = new Set(['Building', 'Loss-making', 'Profitable', 'Winding down']);
+// Counted the same way on every card: inside means running in the Factory this month; a company that is winding down
+// counts as stopped; a company that has left counts as spun off whether it is still held, sold or closed since.
+const INSIDE = new Set(['Building', 'Loss-making', 'Profitable']);
+const GONE = new Set(['Stopped', 'Winding down']);
+const LEFT = new Set(['Spun off', 'Sold', 'Shut down']);
+const RUNNING = new Set(['Building', 'Loss-making', 'Profitable', 'Winding down']);   // still has costs this month
 const resultAt = (t, m) => (t.gp[m] || 0) - (t.people[m] || 0) - (t.other[m] || 0) - (t.acq[m] || 0);
 const LIFE = { build: '#d4d4d8', loss: C.red, profit: C.blue, off: C.teal, wind: '#e4e4e7' };
 
@@ -115,20 +120,20 @@ function funnelData() {
   const cust = C0.filter(c => c.firstRevenue > 0);
   const old = C0.filter(c => H - c.start + 1 >= rv);
   const passed = old.filter(c => !(c.killedAt && c.killedAt - c.start + 1 <= rv));
-  const spun = C0.filter(c => c.spunAt > 0), sold = C0.filter(c => c.soldAt > 0);
+  const spun = C0.filter(c => c.spunAt > 0), sold = C0.filter(c => c.soldAt > 0), closed = C0.filter(c => c.failedAt > 0 && !(c.soldAt > 0)).length;
   const share = (a, b) => (b ? Math.round(a / b * 100) + '%' : '–');
   return [
     ['Started', C0.length, 'Every company the Factory started'],
     ['Got a customer', cust.length, `${share(cust.length, C0.length)} of those started`],
     ['Passed the review', passed.length, `${share(passed.length, old.length)} of those old enough to reach it`],
     ['Spun off', spun.length, `${share(spun.length, passed.length)} of those that passed the review`],
-    ['Sold', sold.length, `${share(sold.length, spun.length)} of those spun off`],
+    ['Sold', sold.length, `${share(sold.length, spun.length)} of those spun off${closed ? `. ${closed} more closed after leaving` : ''}`],
   ];
 }
 function funnelCard() {
   const S = state.S, rows = funnelData(), max = Math.max(1, rows[0][1]);
   const never = state.ex.R.companies.filter(c => c.unborn).length;
-  return card(cardHead('How far companies get', `All ${rows[0][1]} companies started over ${S.years} years in the example future, and how many reach each stage.${never ? ` ${never} more never start.` : ''}`, { tip: TIPS.funnel }) +
+  return card(exHead('How far companies get', `All ${rows[0][1]} companies started over ${S.years} years in the example future, and how many reach each stage.${never ? ` ${never} more never start.` : ''}`, { tip: TIPS.funnel }) +
     `<div class="co-funnel">${rows.map(([l, n, sub]) => `<div class="fr"><span>${l}</span><span class="bar"><span style="width:${(n / max * 100).toFixed(1)}%"></span></span><span class="num" style="text-align:right">${n}</span><span class="t-caption muted">${sub}</span></div>`).join('')}</div>`,
   { csv: 'co-funnel' });
 }
@@ -196,7 +201,8 @@ function cohortData() {
     const y = calYear(S, t.start);
     const o = by.get(y) || { y, started: 0, stopped: 0, inside: 0, spun: 0, sold: 0 };
     o.started++;
-    if (t.soldAt) o.sold++; else if (t.spunAt) o.spun++; else if (t.killedAt) o.stopped++; else o.inside++;
+    const st = statusAt(t, H);
+    if (LEFT.has(st)) { o.spun++; if (st === 'Sold') o.sold++; } else if (GONE.has(st)) o.stopped++; else o.inside++;
     by.set(y, o);
   }
   const ys = [...by.keys()];
@@ -208,20 +214,20 @@ function cohortData() {
 function cohortCard() {
   const S = state.S, rows = cohortData(), K = ['started', 'stopped', 'inside', 'spun', 'sold'];
   const tot = K.reduce((o, k) => (o[k] = rows.reduce((s, r) => s + r[k], 0), o), {});
-  return card(cardHead('Year by year', `What happened to the companies started each year, by the end of the forecast in ${cal(S, S.years * 12)}.`, { tip: TIPS.cohorts }) +
-    `<table class="table"><thead><tr><th>Started in</th><th class="r">Started</th><th class="r">Stopped</th><th class="r">Still inside</th><th class="r">Spun off</th><th class="r">Sold</th></tr></thead>
+  return card(exHead('Year by year', `What happened to the companies started each year, by the end of the forecast in ${cal(S, S.years * 12)}.`, { tip: TIPS.cohorts }) +
+    `<table class="table"><thead><tr><th>Started in</th><th class="r">Started</th><th class="r">Stopped</th><th class="r">Still inside</th><th class="r">Spun off</th><th class="r">Of those, sold</th></tr></thead>
     <tbody>${rows.map(r => `<tr><td>${r.y}</td>${K.map(k => `<td class="r">${r[k]}</td>`).join('')}</tr>`).join('')}
     <tr class="total"><td>All years</td>${K.map(k => `<td class="r">${tot[k]}</td>`).join('')}</tr></tbody></table>`,
   { csv: 'co-cohorts' });
 }
-registerCsv('co-cohorts', () => [['Started in', 'Started', 'Stopped', 'Still inside', 'Spun off', 'Sold'], ...cohortData().map(r => [r.y, r.started, r.stopped, r.inside, r.spun, r.sold])]);
+registerCsv('co-cohorts', () => [['Started in', 'Started', 'Stopped', 'Still inside', 'Spun off', 'Of those, sold'], ...cohortData().map(r => [r.y, r.started, r.stopped, r.inside, r.spun, r.sold])]);
 
 // ---------- the list
 function listRows() {
   const m = state.month, v = state.view, q = (v.coSearch || '').trim().toLowerCase(), prof = v.coProfile || 'all', filt = v.coFilter || 'all';
   const all = rowsOf().map(r => Object.assign(r, { status: statusAt(r.t, m) }));
-  const counts = { all: all.length, inside: all.filter(r => INSIDE.has(r.status)).length, spun: all.filter(r => r.status === 'Spun off').length, stopped: all.filter(r => r.status === 'Stopped').length };
-  const rows = all.filter(r => (filt === 'all' || (filt === 'inside' ? INSIDE.has(r.status) : filt === 'spun' ? r.status === 'Spun off' : r.status === 'Stopped'))
+  const counts = { all: all.length, inside: all.filter(r => INSIDE.has(r.status)).length, spun: all.filter(r => LEFT.has(r.status)).length, stopped: all.filter(r => GONE.has(r.status)).length };
+  const rows = all.filter(r => (filt === 'all' || (filt === 'inside' ? INSIDE.has(r.status) : filt === 'spun' ? LEFT.has(r.status) : GONE.has(r.status)))
     && (prof === 'all' || r.t.profile === prof) && (!q || r.t.name.toLowerCase().includes(q)));
   return { rows, counts };
 }
@@ -238,16 +244,16 @@ function listCard(W) {
     <span class="spacer"></span><button class="btn outline sm" data-action="co-add">${icon('plus', 's14')}Add a company</button></div>`;
   const body = shown.map(({ t, p, status }) => {
     const real = p && p.keep;
-    const res = m >= t.start && INSIDE.has(status) ? resultAt(t, m) : 0;
-    const live = INSIDE.has(status) || status === 'Spun off';
+    const res = m >= t.start && RUNNING.has(status) ? resultAt(t, m) : 0;
+    const live = RUNNING.has(status) || status === 'Spun off';
     return `<tr data-action="co-open" data-id="${t.id}" data-key="co${t.id}" tabindex="0"><td><span class="nm">${esc(t.name)}${real ? '<span class="badge">Real</span>' : ''}</span></td><td>${PROFILE_ONE[t.profile]}</td>
       <td>${t.unborn ? '–' : cal(S, t.start)}</td><td class="r">${m >= t.start ? group(t.payers[m] || 0) : '–'}</td><td class="r">${m >= t.start ? kfmt(t.mrr[m] || 0) : '–'}</td>
-      <td class="r ${res < 0 ? 'danger' : ''}">${m >= t.start && INSIDE.has(status) ? kfmt(res) : '–'}</td><td class="${live ? '' : 'st-off'}">${status}</td><td class="life">${lifeBar(t, H, m, lifeW)}</td></tr>`;
+      <td class="r ${res < 0 ? 'danger' : ''}">${m >= t.start && RUNNING.has(status) ? kfmt(res) : '–'}</td><td class="${live ? '' : 'st-off'}">${status}</td><td class="life">${lifeBar(t, H, m, lifeW)}</td></tr>`;
   }).join('');
   const pager = pages > 1 ? `<div class="co-pager"><span class="t-caption muted">${pg * PAGE_SIZE + 1}–${Math.min(rows.length, (pg + 1) * PAGE_SIZE)} of ${rows.length}</span>
     <button class="icon-btn sm outline" data-action="co-page" data-p="${pg - 1}" aria-label="Previous page" ${pg === 0 ? 'disabled' : ''}>${icon('chevron-right', 's14 co-flip')}</button>
     <button class="icon-btn sm outline" data-action="co-page" data-p="${pg + 1}" aria-label="Next page" ${pg >= pages - 1 ? 'disabled' : ''}>${icon('chevron-right', 's14')}</button></div>` : '';
-  return card(cardHead('All companies', `Figures for ${cal(S, m)}. The bar shows each company’s life over the ${S.years} years. Click a row to edit the company.`) + tools +
+  return card(exHead('All companies', `Figures for ${cal(S, m)}. The bar shows each company’s life over the ${S.years} years. Click a row to edit the company.`) + tools +
     (shown.length ? `<table class="table co-list"><thead><tr><th>Company</th><th>Profile</th><th>Started</th><th class="r">Customers</th><th class="r">Revenue / mo</th><th class="r">Result / mo</th><th>Status</th><th>Life, ${S.startYear} to ${calYear(S, H)}</th></tr></thead><tbody>${body}</tbody></table>`
       : emptyState('No companies match', 'Try another filter or search.', `<button class="btn outline sm" data-action="co-clear">Clear the filters</button>`)) +
     `<div class="hstack">${legend([{ label: 'Building', color: LIFE.build }, { label: 'Loss-making', color: LIFE.loss }, { label: 'Profitable', color: LIFE.profit }, { label: 'Spun off', color: LIFE.off }, { label: 'Winding down', color: LIFE.wind }])}<span class="spacer"></span>${pager}</div>`,
@@ -292,7 +298,7 @@ function inputsCard() {
     <div class="sentence">${pfield('intake.success', { min: 0, max: 100, unit: '%', label: 'Share that succeed' })}<span>succeed, and</span>${pfield('intake.breakout', { min: 0, max: 100, unit: '%', label: 'Share of those that break out' })}<span>of those break out</span></div>
     <div class="sentence"><span>Of those that fail,</span>${pfield('intake.noTraction', { min: 0, max: 100, unit: '%', label: 'Share of failures with no customer' })}<span>never find a customer</span></div>
     <div class="sentence"><span>Size spread</span>${field('intake.spread', { min: 0, max: 100, unit: '%', label: 'Size spread' })}<span>and uncertainty of the success rate</span>${field('intake.shared', { min: 0, max: 100, unit: '%', label: 'Uncertainty of the success rate' })}</div>
-    <p class="note">Of 100 companies, ${Math.round(mix.strong * 100)} break out, ${Math.round(mix.average * 100)} are steady, ${Math.round(mix.weak * 100)} are weak and ${Math.round(mix.none * 100)} never find a customer.${src ? ` ${esc(src.note || '')}` : ''}</p>
+    <p class="note">Of 100 companies, ${Math.round(mix.strong * 100)} break out, ${Math.round(mix.average * 100)} are steady, ${Math.round(mix.weak * 100)} are weak and ${100 - Math.round(mix.strong * 100) - Math.round(mix.average * 100) - Math.round(mix.weak * 100)} never find a customer.${src ? ` ${esc(src.note || '')}` : ''}</p>
     ${changedLine(['intake.success', 'intake.breakout', 'intake.noTraction', 'intake.spread', 'intake.shared'], `The ${bn} uses ${baseS.intake.success}/${baseS.intake.breakout}/${baseS.intake.noTraction}.`, { action: 'co-reset', extra: 'data-paths="intake.success,intake.breakout,intake.noTraction,intake.spread,intake.shared,intake.source"' })}`,
     isChanged(['intake.success', 'intake.breakout', 'intake.noTraction', 'intake.spread', 'intake.shared']));
   const stop = lever('Stopping a company', 'lever', 'The rules that stop a company that is not working, and how long a stopped company’s costs run on.',
@@ -301,11 +307,34 @@ function inputsCard() {
     <div class="sentence"><span>A stopped company’s costs run for</span>${field('rules.windDown', { min: 0, max: 24, int: true, w: 'w88', unit: +S.rules.windDown === 1 ? 'month' : 'months', label: 'Wind-down months' })}<span>more</span></div>
     ${changedLine(['rules.noCustomer', 'rules.reviewMrr', 'rules.reviewMonth', 'rules.windDown'], `The ${bn} stops at ${baseS.rules.noCustomer} months, ${sek(baseS.rules.reviewMrr)} at a review in month ${baseS.rules.reviewMonth}, with ${baseS.rules.windDown} month${baseS.rules.windDown === 1 ? '' : 's'} of costs after.`, { action: 'co-reset', extra: 'data-paths="rules.noCustomer,rules.reviewMrr,rules.reviewMonth,rules.windDown"' })}`,
     isChanged(['rules.noCustomer', 'rules.reviewMrr', 'rules.reviewMonth', 'rules.windDown']));
-  return card(cardHead('Inputs on this page', 'The assumptions behind the companies. Change one and everything updates.', { menu: false }) + `<div>${intake}${newCo}${odds}${stop}</div>
-    <p class="t-caption subtle">How each profile grows is set on <a class="link plain" href="#/assumptions">Assumptions &amp; method</a>.</p>`, { cls: 'levers-card' });
+  // what a customer pays and how fast each kind of company grows: the beliefs that move the result most
+  const P = S.profiles, BP = baseS.profiles, pct2 = k => P[k].tailMode === 'pct';
+  const growthBox = (k, name) => `${field(`profiles.${k}.tail`, { min: 0, max: pct2(k) ? 100 : 1e6, w: 'w72', unit: pct2(k) ? '%' : '', label: `${name}: ${pct2(k) ? 'growth in customers a month, %' : 'new customers a month'}` })}<span>${pct2(k) ? '' : 'customers '}a month ${name}</span>`;
+  const profPaths = ['profiles.strong.price', 'profiles.average.price', 'profiles.weak.price', 'profiles.strong.tail', 'profiles.average.tail'];
+  const grow = lever('Prices and growth', 'belief', 'What one customer pays each month, and how fast the customers of a company grow once its first ones are in. Nobody knows these in advance. They are the partners’ own estimate and they move the result more than anything else.',
+    `<div class="sentence"><span>A customer pays</span>${field('profiles.strong.price', { min: 0, max: 1e8, int: true, w: 'w104', unit: 'SEK', label: 'Price per customer at a breakout, SEK a month' })}<span>a month at a breakout,</span>${field('profiles.average.price', { min: 0, max: 1e8, int: true, w: 'w104', unit: 'SEK', label: 'Price per customer at a steady company, SEK a month' })}<span>at a steady company and</span>${field('profiles.weak.price', { min: 0, max: 1e8, int: true, w: 'w104', unit: 'SEK', label: 'Price per customer at a weak company, SEK a month' })}<span>at a weak one</span></div>
+    <div class="sentence"><span>Customers grow by</span>${growthBox('strong', 'at a breakout')}<span>and by</span>${growthBox('average', 'at a steady company')}</div>
+    <p class="note">Every future draws its own prices and growth around these. Risk &amp; sensitivity shows what 3 points of growth more or less does to the result.</p>
+    ${changedLine(profPaths, `The ${bn} uses ${['strong', 'average', 'weak'].map(k => sek(+BP[k].price, false)).join(', ')} SEK and ${['strong', 'average'].map(k => fmtInput(+BP[k].tail) + (BP[k].tailMode === 'pct' ? '%' : '')).join(' and ')} a month.`, { action: 'co-reset', extra: `data-paths="${profPaths.join(',')}"` })}`,
+    isChanged(profPaths));
+  return card(cardHead('Inputs on this page', 'The assumptions behind the companies. Change one and everything updates.', { menu: false }) + `<div>${intake}${newCo}${odds}${grow}${stop}</div>`, { cls: 'levers-card' });
 }
 
 // ---------- the company editor
+// A made-up company is shown as the example future has it, the same company as its row in the table.
+// A company the partners have set (keep) is shown as the plan has it.
+function shownCo(id) {
+  const plan = (state.S.companies || []).find(x => x.id === id);
+  if (!plan || plan.keep) return plan || null;
+  return state.ex.S.companies.find(x => x.id === id) || plan;
+}
+// The first change to a made-up company fixes it as the example future has it, then applies the change.
+function adopt(c) {
+  if (c.keep) return;
+  const d = state.ex.S.companies.find(x => x.id === c.id);
+  if (d) Object.assign(c, JSON.parse(JSON.stringify(d)));
+  c.keep = true;
+}
 const coInvalid = {};
 function cfield(c, path, opt = {}) {
   const key = c.id + ':' + path, inv = coInvalid[key];
@@ -336,7 +365,7 @@ function customerChart(c, coverM) {
 function drawer() {
   const { S, ex, view } = state, id = view.coEdit;
   if (id == null) return '';
-  const c = (S.companies || []).find(x => x.id === +id);
+  const c = shownCo(+id);
   if (!c) return '';
   const t = ex.R.companies.find(x => x.id === c.id);
   const m = state.month, H = S.years * 12;
@@ -358,13 +387,13 @@ function drawer() {
     <div class="dh"><div class="stack" style="gap:2px;flex:1;min-width:0"><div class="hstack"><h2 class="t-title">${esc(c.name)}</h2>${c.keep ? '<span class="badge">Real</span>' : ''}</div><p class="t-small muted">${sub}</p></div>
       <button class="icon-btn sm" data-action="co-close" aria-label="Close">${icon('x')}</button></div>
     <div class="db">
-      <div data-key="co-alert">${c.keep ? '' : `<div class="alert info" style="margin-top:16px">${icon('info')}<div class="body"><span class="t-small">This company is drawn again in every future. A change here keeps it as set, and it stays when the companies are drawn again.</span></div></div>`}</div>
+      <div data-key="co-alert">${c.keep ? '' : `<div class="alert info" style="margin-top:16px">${icon('info')}<div class="body"><span class="t-small">This is a made-up company, shown as it turns out in the example future. In other futures it turns out differently. If you change anything here it becomes a fixed company and stays as you set it in every future.</span></div></div>`}</div>
       <div class="sec"><h4>Customers</h4><p>Planned customers over the first four years. The dots are what really happened.</p>${customerChart(c, cover)}</div>
       <div class="sec"><h4>Basics</h4>
         <div class="g3"><label class="lab">Name${cfield(c, 'name', { text: true, label: 'Name' })}</label>
           <label class="lab">Profile${cselect(c, 'profile', PROFILE_KEYS.map(k => [k, PROFILE_ONE[k]]), c.profile, 'Profile')}</label>
           <label class="lab">Starts in month${cfield(c, 'start', { min: 1, max: H, int: true, unit: cal(S, c.start), label: 'Start month' })}</label></div>
-        <div class="g2"><label class="lab">Deal${cselect(c, 'deal', [['', 'Started in the Factory'], ['equity', 'Own company']], equity ? 'equity' : '', 'Deal')}</label>
+        <div class="g2"><label class="lab">Deal${cselect(c, 'deal', [['', 'Started in the Factory'], ['equity', 'Outside company, funded for a share']], equity ? 'equity' : '', 'Deal')}</label>
           <label class="lab">Factory’s stake${cfield(c, 'own', { min: 0, max: 100, unit: '%', fallback: ownDefault, label: 'Factory’s stake' })}</label></div>
         <div class="sentence ${equity ? '' : 'hidden'}"><span>The Factory pays its losses for</span>${cfield(c, 'fundMonths', { min: 0, max: 120, int: true, w: 'w88', unit: 'months', label: 'Months of losses paid' })}<span>up to</span>${cfield(c, 'fundCap', { min: 0, max: 1e9, w: 'w120', unit: 'SEK', label: 'Most the Factory pays' })}</div>
       </div>
@@ -423,13 +452,14 @@ function commitCo(el) {
   else if (kind === 'select') v = el.value;
   else { const r = check(el); if (r.err) { coInvalid[key] = { value: el.value, message: r.err }; markInvalid(el, r.err); return; } v = r.v; }
   delete coInvalid[key]; markInvalid(el, '');
-  if (getPath(plan, path) === v && plan.keep) return;
+  const shown = shownCo(id), before = getPath(shown, path);
+  if (before === v || (before == null && v === '')) return;
   update(S => {
     const c = S.companies.find(x => x.id === id);
     if (!c) return;
+    adopt(c);
     setIn(c, path, v);
-    if (path === 'tailMode' && v !== getPath(plan, path)) c.tail = v === 'pct' ? 3 : 2;
-    c.keep = true;
+    if (path === 'tailMode') c.tail = v === 'pct' ? 3 : 2;
   });
 }
 const ODDS = ['intake.success', 'intake.breakout', 'intake.noTraction'];
@@ -499,16 +529,16 @@ export default {
       const id = +state.view.coEdit, kind = a.dataset.kind;
       update(S => {
         const c = S.companies.find(x => x.id === id); if (!c) return;
+        adopt(c);
         const list = c[kind] || (c[kind] = []), last = list[list.length - 1];
         const nm = last ? +last.m + (kind === 'curve' ? 6 : 1) : 1;
         list.push({ m: nm, n: kind === 'curve' ? (last ? +last.n : 1) : Math.round(F.customersOf(c, nm)[nm] || 0) });
-        c.keep = true;
       });
     },
     'co-rm': a => {
       const id = +state.view.coEdit, kind = a.dataset.kind, i = +a.dataset.i;
       Object.keys(coInvalid).forEach(k => { if (k.startsWith(id + ':' + kind + '.')) delete coInvalid[k]; });
-      update(S => { const c = S.companies.find(x => x.id === id); if (!c || !c[kind]) return; c[kind].splice(i, 1); c.keep = true; });
+      update(S => { const c = S.companies.find(x => x.id === id); if (!c) return; adopt(c); if (c[kind]) c[kind].splice(i, 1); });
     },
     'co-remove': async (a, e, { setView }) => {
       const id = +state.view.coEdit, c = state.S.companies.find(x => x.id === id);

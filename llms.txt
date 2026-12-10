@@ -1,0 +1,8 @@
+# Factory economics
+
+A simulator for a company that starts companies: does its plan survive, and does it pay investors back?
+The pages are drawn in the browser, so a program that only fetches them sees nothing. Everything they show is written out as text here:
+
+- app/for-agents.md: the full text, plain
+- app/for-agents.html: the same text as a web page
+- app/index.html: the simulator itself, which needs a browser that runs scripts

@@ -1,8 +1,8 @@
 // Risk & sensitivity: how the plan fails, and which assumptions decide it.
-import { state, F, wantSens, stressCases, passMarks } from '../store.js';
+import { state, F, wantSens, stressCases, passMarks, wantGrid } from '../store.js';
 import { tornado, timeChart, COLORS as C } from '../charts.js';
-import { msek, cal, calYear, mult, pct, esc, axisM } from '../format.js';
-import { card, cardHead, selectBox, legend, registerCsv, injectCss } from '../ui.js';
+import { msek, cal, calYear, mult, pct, esc, axisM, spare } from '../format.js';
+import { card, cardHead, selectBox, legend, registerCsv, injectCss, allHead, exHead } from '../ui.js';
 import { TIPS } from '../tips.js';
 import { updating, loading, emptyState } from './common.js';
 import { MEASURES, sensRows } from './overview.js';
@@ -28,6 +28,12 @@ injectCss('risk', `
 .rk-soon { border-style: dashed; box-shadow: none; }
 .rk-soon .box { background: var(--muted); border-radius: var(--radius-lg); padding: 28px 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
 .rk-measure { min-width: 240px; }
+.rk-grid { width: 100%; border-collapse: separate; border-spacing: 4px; margin-top: 4px; font-size: 13px; }
+.rk-grid th { font-weight: 500; text-align: left; color: var(--muted-foreground); white-space: nowrap; padding: 6px 8px 6px 0; }
+.rk-grid thead th { text-align: center; padding: 0 0 4px; }
+.rk-grid td { text-align: center; padding: 10px 4px; border-radius: var(--radius-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rk-grid td.ok { background: #dcfce7; color: var(--success); } .rk-grid td.bad { background: #fef3c7; color: var(--warning); }
+.rk-grid td.wait { background: var(--muted); color: var(--subtle-foreground); } .rk-grid td.cur { outline: 2px solid var(--foreground); outline-offset: -2px; }
 .rk-sweep { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; padding-top: 12px; border-top: 1px solid var(--border); }
 `);
 
@@ -40,35 +46,36 @@ function headerCard() {
   const title = 'Across all futures';
   if (!fut) return card(cardHead(title, '', { tip: TIPS.riskHeader }) + loading());
   const P = passMarks(S), wu = fut.woundUpAt || [], gap = fut.gap || [0, 0, 0], co = fut.cashOutAt || [], fp = fut.firstPauseAt || [], be = fut.breakEven || [];
+  const lowBad = fut.minCash[0], lowMid = fut.minCash[1];
   const desc = `Out of money in ${pct(fut.pWoundUp)} of futures${fut.pWoundUp > 0 && wu[1] ? `, usually in ${calYear(S, wu[1])}` : ''}. ` +
-    (gap[2] > 0 ? `One future in ten needs ${msek(gap[2])} more than the plan raises.` : 'Even a bad future needs no more money than the plan raises.');
+    (lowBad < 0 ? `One future in ten needs ${msek(-lowBad)} more than the plan raises.` : 'Even a bad future needs no more money than the plan raises.');
   const tile = (label, value, unit, subs, warn, tip) => `<div class="rk-tile${warn ? ' warn' : ''}" ${tip ? `data-tip="${esc(tip)}"` : ''}><span class="t-caption muted lab">${label}</span>
     <span class="v"><span class="val num">${value}</span>${unit ? `<span class="t-caption muted">${unit}</span>` : ''}</span>${subs.filter(Boolean).map(s => `<span class="t-caption subtle">${s}</span>`).join('')}</div>`;
   const tiles = [
     tile('Runs out of money', pct(fut.pWoundUp), 'of futures',
-      fut.pWoundUp > 0 && wu[1] ? [`Typically in ${cal(S, wu[1])}`, `8 in 10 of those between ${cal(S, wu[0])} and ${cal(S, wu[2])}`] : ['No future is wound up'],
+      fut.pWoundUp > 0 && wu[1] ? [`Typically in ${cal(S, wu[1])}`, `8 in 10 of those between ${cal(S, wu[0])} and ${cal(S, wu[2])}`] : ['The Factory is closed in no future'],
       fut.pWoundUp > P.out, `Pass mark at most ${pct(P.out)} of futures.`),
-    tile('Capital gap in a bad future', msek(gap[2]), '', ['One future in ten needs this much more', `${msek(gap[1])} in the typical future`], false,
-      'The extra money a future would need to never run short, if any shortfall were carried. The worst tenth of futures need at least this much.'),
+    tile('Lowest cash in a bad future', spare(lowBad), '', ['Before stake sales. One future in ten is here or worse', `${spare(lowMid)} in the typical future`], false,
+      'How low cash would go on the money raised alone, with no stakes sold and no new money. New companies are still paused when cash is short. The worst tenth of futures are at least this short.'),
     tile('Money raised stops covering costs', pct(fut.pCashOut), 'of futures', [fut.pCashOut > 0 && co[1] ? `Typically from ${cal(S, co[1])}` : 'Never in these futures'], false,
-      'Futures in which the money raised runs short at some point, so intake pauses or stakes are sold to keep going.'),
-    tile('Intake paused', pct(fut.pPaused), 'of futures', [fut.pPaused > 0 && fp[1] ? `First pause typically in ${cal(S, fp[1])}` : 'Never paused'], false,
+      'Futures in which the money raised runs short at some point, so new companies are paused or stakes are sold to keep going.'),
+    tile('New companies paused', pct(fut.pPaused), 'of futures', [fut.pPaused > 0 && fp[1] ? `First pause typically in ${cal(S, fp[1])}` : 'Never paused'], false,
       'Futures in which no new companies start for a while because cash is short.'),
     tile('Stakes sold to keep going', pct(fut.pSold), 'of futures', ['Sold below their value to cover a shortfall'], false,
-      `Futures in which stakes are sold to cover costs. In a wind-up they fetch ${F.windUpOf(S).recover}% of their value.`),
+      `Futures in which stakes are sold to cover costs. When the Factory is closed they fetch ${F.windUpOf(S).recover}% of their value.`),
     tile('Factory covers its costs', calOr(S, be[1], 'Never'), 'typical future', [`Never in ${pct(fut.pNeverProfit)} of futures`], false, ''),
   ].join('');
-  return card(cardHead(title, desc, { tip: TIPS.riskHeader }) + `<div class="rk-tiles">${tiles}</div>`, { csv: 'risk-head', updating: updating() });
+  return card(allHead(title, desc, { tip: TIPS.riskHeader }) + `<div class="rk-tiles">${tiles}</div>`, { csv: 'risk-head', updating: updating() });
 }
 registerCsv('risk-head', () => {
   const f = state.fut, S = state.S;
   const d = m => (m ? cal(S, m) : '');
   return [['Figure', 'Value', 'Low tenth', 'Middle', 'High tenth'],
-    ['Share of futures wound up', f.pWoundUp, '', '', ''],
-    ['Month wound up (of those wound up)', '', d(f.woundUpAt[0]), d(f.woundUpAt[1]), d(f.woundUpAt[2])],
-    ['Extra capital needed (SEK)', '', f.gap[0], f.gap[1], f.gap[2]],
+    ['Share of futures where the Factory is closed', f.pWoundUp, '', '', ''],
+    ['Month the Factory is closed (of those futures)', '', d(f.woundUpAt[0]), d(f.woundUpAt[1]), d(f.woundUpAt[2])],
+    ['More money needed (SEK)', '', f.gap[0], f.gap[1], f.gap[2]],
     ['Share of futures where money raised stops covering costs', f.pCashOut, '', '', ''],
-    ['Share of futures with intake paused', f.pPaused, '', '', ''],
+    ['Share of futures with new companies paused', f.pPaused, '', '', ''],
     ['Share of futures with stakes sold', f.pSold, '', '', ''],
     ['Factory covers its costs', '', d(f.breakEven[0]), d(f.breakEven[1]), d(f.breakEven[2])],
     ['Share of futures never covering costs', f.pNeverProfit, '', '', '']];
@@ -80,7 +87,7 @@ function sweepPanel(measure, M, W) {
   const sw = state.sweep;
   if (!sw) return '';
   const pts = sw.values.map(v => sw.points[v]);
-  const head = `<div class="stack" style="gap:4px"><span class="t-small-strong">New companies a year, swept</span><span class="t-caption muted">From ${sw.values[0]} to ${sw.values[sw.values.length - 1]} a year, everything else as set.</span>`;
+  const head = `<div class="stack" style="gap:4px"><span class="t-small-strong">New companies a year, tried at each number</span><span class="t-caption muted">From ${sw.values[0]} to ${sw.values[sw.values.length - 1]} a year, everything else as set.</span>`;
   if (pts.some(p => !p)) return `<div class="rk-sweep">${head}</div><span class="t-caption subtle" style="padding-top:2px">Testing ${pts.filter(Boolean).length} of ${sw.values.length}…</span></div>`;
   const getv = p => (measure === 'tvpi' || measure === 'dpi' ? p[measure][1] : p[measure]);
   const ys = pts.map(getv);
@@ -89,7 +96,7 @@ function sweepPanel(measure, M, W) {
   const marks = [{ x: bestI, y: ys[bestI], color: C.blue, label: `${M.better === 'lower' ? 'Lowest' : 'Highest'} at ${sw.values[bestI]}` }];
   if (ci !== bestI) marks.push({ x: ci, y: ys[ci], label: `${cur} as set`, below: true });
   const chart = timeChart({ id: 'risk-sweep', w: W.full - 296, h: 150, cats: sw.values.map(String), layers: [{ type: 'line', values: ys, color: C.ink, width: 1.6 }],
-    marks, yFmt: yFmtOf(measure), zero: measure !== 'minCash' ? true : undefined, label: 'Sweep of new companies a year',
+    marks, yFmt: yFmtOf(measure), zero: measure !== 'minCash' ? true : undefined, label: 'New companies a year, tried at each number',
     hover: i => `<div class="tt-title">${sw.values[i]} new companies a year</div><div>${M.label} ${M.fmt(ys[i])}</div>` });
   return `<div class="rk-sweep">${head}<span class="t-caption subtle" style="margin-top:6px">${M.fmt(ys[0])} at ${sw.values[0]}, ${M.fmt(ys[ys.length - 1])} at ${sw.values[sw.values.length - 1]}.</span></div>${chart}</div>`;
 }
@@ -97,7 +104,7 @@ function sensCard(W) {
   wantSens();
   const measure = state.view.sensMeasure && MEASURES[state.view.sensMeasure] ? state.view.sensMeasure : 'pWoundUp', s = state.sens, M = MEASURES[measure];
   const extra = `<span class="t-small muted" style="align-self:center">Measured on</span>${selectBox('sensMeasure', Object.entries(MEASURES).map(([k, m]) => [k, m.label]), measure, 'rk-measure')}<span style="width:8px"></span>`;
-  const head = cardHead('Which assumptions matter most', 'Each assumption set lower and higher, everything else as set. Longest bar first.', { tip: TIPS.sens, extra });
+  const head = allHead('Which assumptions matter most', 'Each assumption set lower and higher, everything else as set. Longest bar first.', { tip: TIPS.sens, extra });
   if (!s || !s.base) return card(head + loading('Testing each assumption'), { csv: 'risk-sens' });
   const baseV = s.base[measure];
   const { rows } = sensRows(measure);
@@ -113,7 +120,7 @@ function sensCard(W) {
   const progress = done ? '' : `<div class="hstack"><div class="rk-progress"><span style="width:${Math.round(s.done / s.of * 100)}%"></span></div><span class="t-caption muted">Testing ${s.done} of ${s.of}…</span></div>`;
   const ready = rowsTxt.filter(r => !r.pending), top = ready[0], levers = ready.slice(0, 5).filter(r => r.kind === 'lever').length;
   const flat = ready.filter(r => r.spread < 1e-9).map(r => low(r.label));
-  const note = done && top ? `${top.label} moves it most, from ${M.fmt(top.lov)} to ${M.fmt(top.hiv)}. ${levers === 1 ? 'One of the top five is a decision' : `${levers ? levers : 'None'} of the top five are decisions`} the partners control.${flat.length ? ` ${cap(listOf(flat))} ${flat.length > 1 ? 'do' : 'does'} not move it at all.` : ''} Each test draws ${s.n} futures, so the middle can differ a little from the verdict strip.` : '';
+  const note = done && top ? `${top.label} moves it most, from ${M.fmt(top.lov)} to ${M.fmt(top.hiv)}. ${levers === 1 ? 'One of the top five is a decision' : `${levers ? levers : 'None'} of the top five are decisions`} the partners control.${flat.length ? ` ${cap(listOf(flat))} ${flat.length > 1 ? 'do' : 'does'} not move it at all.` : ''} Each test draws ${s.n} futures, so the middle can differ a little from the five numbers at the top.` : '';
   return card(head + progress + `<div style="position:relative;padding-top:20px"><span class="t-caption" style="position:absolute;top:0;left:${labelW + 70 + baseX(rowsTxt, baseV, trackW)}px;transform:translateX(-50%);white-space:nowrap">${M.fmt(baseV)} as set</span>
     ${tornado(rowsTxt, { base: baseV, better: M.better, trackW, labelW })}</div>` +
     legend([{ label: 'Worse than as set', color: C.red }, { label: 'Better', color: C.blue }, { label: `As set, ${M.fmt(baseV)}`, color: C.ink, kind: 'ln' }]) +
@@ -143,11 +150,15 @@ registerCsv('risk-sens', () => {
 });
 
 // ---------- if one thing changes
-const fixCase = t => t.replace(/\bfactory\b/g, 'Factory').replace(/^As set up$/, 'As set');
+// the engine's names for its cases and assumptions, put into the words used on the pages
+const fixCase = t => t.replace(/\bfactory\b/g, 'Factory').replace(/^As set up$/, 'As set').replace(/^Strong companies turn out average$/, 'Breakout companies turn out steady')
+  .replace(/^No company grows past its Factory ceiling$/, 'No spin-off grows beyond its size in the Factory').replace(/^No intake after/, 'No new companies after')
+  .replace(/^Spin-offs that grow 10× past the ceiling$/, 'Spin-offs that grow to 10 times their size in the Factory').replace(/Strong and Average/, 'Breakout and Steady')
+  .replace(/^Growth above the Factory ceiling$/, 'Growth after leaving the Factory').replace(/follow-on round/, 'later raise').replace(/^Spin-offs sold per year$/, 'Spin-offs sold a year');
 function stressCard() {
   const S = state.S, list = stressCases();
-  const head = cardHead('If one thing changes', 'Named cases, each on the example future with everything else as set.',
-    { tip: 'Each case changes one thing in the example future and runs it again. More capital needed is how much more money the case would need to never run short.', extra: '<span class="badge">Example future</span>' });
+  const head = exHead('If one thing changes', 'Named cases, each on the example future with everything else as set.',
+    { tip: 'Each case changes one thing in the example future and runs it again. More money needed is how much more the case would need to never run short.' });
   if (!list) return card(head + loading('Working out the example future'));
   const maxNeed = Math.max(1, ...list.map(x => x.summary.capitalNeed || 0));
   const rows = list.map(x => {
@@ -163,27 +174,52 @@ function stressCard() {
     ? (lasts.length ? `The example future runs out of money as set. It lasts only with ${listOf(lasts.map(q))}.` : 'The example future runs out of money as set, and in every case.')
     : (outs.length ? `${outs.length === 1 ? 'One case runs' : `${outs.length} cases run`} the example future out of money.` : 'No single change runs the Factory out of money in the example future.');
   if (worst && worst.tvpi < asSet.tvpi - 0.005) note += ` The lowest multiple, ${mult(worst.tvpi)} against ${mult(asSet.tvpi)} as set, comes with ${q(worst)}.`;
-  return card(head + `<table class="rk-table"><thead><tr><th>Case</th><th class="r">Runs out of money</th><th class="r">Covers its costs from</th><th class="r">More capital needed</th><th class="r">Multiple</th></tr></thead><tbody>${rows}</tbody></table>
+  return card(head + `<table class="rk-table"><thead><tr><th>Case</th><th class="r">Runs out of money</th><th class="r">Covers its costs from</th><th class="r">More money needed</th><th class="r">Multiple</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="rk-note">${esc(note)}</p>`, { csv: 'risk-stress' });
 }
 registerCsv('risk-stress', () => {
   const S = state.S, list = stressCases() || [];
-  return [['Case', 'Wound up', 'Covers its costs from', 'More capital needed (SEK)', 'Lowest cash (SEK)', 'Investors multiple', 'Cash back multiple'],
+  return [['Case', 'Factory closed', 'Covers its costs from', 'More money needed (SEK)', 'Lowest cash (SEK)', 'Investors multiple', 'Cash back multiple'],
     ...list.map(x => [fixCase(x.label), x.summary.woundUpAt ? cal(S, x.summary.woundUpAt) : 'No', x.summary.breakEven ? cal(S, x.summary.breakEven) : '', x.summary.capitalNeed || 0, x.summary.minCash, x.tvpi, x.dpi])];
 });
 
 // ---------- second-release placeholders
-const soon = (title, desc) => card(cardHead(title, desc, { menu: false, extra: '<span class="badge info">Second release</span>' }) +
-  `<div class="box"><span class="t-small-strong muted">Comes in the second release</span><span class="t-caption subtle">It needs a model addition. The space is kept so the page does not move.</span></div>`, { cls: 'rk-soon' });
+const soon = (title, desc) => card(cardHead(title, desc, { menu: false, extra: '<span class="badge">Not built yet</span>' }) +
+  `<div class="box"><span class="t-small-strong muted">Not built yet</span><span class="t-caption subtle">The simulator cannot work this out yet.</span></div>`, { cls: 'rk-soon' });
+
+// ---------- capital against odds
+function gridCard() {
+  wantGrid();
+  const S = state.S, g = state.grid, P = passMarks(S);
+  const head = allHead('Money raised against the odds', 'How often the money runs out, for each pairing of money raised and share of companies that succeed. Everything else as set.',
+    { tip: `Each cell runs the plan across 200 futures with that much money raised and that success rate. Every raise is scaled alike, so the timing stays. With 200 futures a cell can be a few points off.` });
+  if (!g || !(g.total > 0)) return card(head + loading(g ? 'No money is raised in this plan' : 'Waiting for the main figures'), { csv: 'risk-grid' });
+  const cell = (o, c) => { const r = g.cells[o + ':' + c]; if (!r) return '<td class="wait">…</td>'; const ok = r.pWoundUp <= P.out; return `<td class="${ok ? 'ok' : 'bad'}${o === g.base && c === g.caps[1] ? ' cur' : ''}">${pct(r.pWoundUp)}</td>`; };
+  const rows = g.odds.map(o => `<tr><th>${o}% succeed${o === g.base ? ', as set' : ''}</th>${g.caps.map(c => cell(o, c)).join('')}</tr>`).join('');
+  const done = g.done >= g.of;
+  let line = `Testing ${g.done} of ${g.of}…`;
+  if (done) {
+    const at = c => g.cells[g.base + ':' + c], pass = g.caps.filter(c => at(c).pWoundUp <= P.out);
+    const need = g.need === undefined ? ' Working out the smallest raise that meets it…' : g.need == null ? '' : g.need <= g.total ? '' : ` The smallest raise that meets it is about ${msek(g.need, 0)}, ${msek(g.need - g.total, 0)} more than planned.`;
+    line = at(g.caps[1]).pWoundUp <= P.out ? `At the odds as set, the money planned keeps running out at or under the pass mark of ${pct(P.out)}.`
+      : pass.length ? `At the odds as set, the money planned does not meet the pass mark of at most ${pct(P.out)}.${need}`
+        : `At the odds as set, no amount in this table meets the pass mark of at most ${pct(P.out)}.${need}`;
+    const worse = g.cells[g.odds[0] + ':' + g.caps[1]];
+    if (worse && g.odds[0] !== g.base) line += ` If only ${g.odds[0]}% of companies succeed, the money planned runs out in ${pct(worse.pWoundUp)} of futures.`;
+  }
+  return card(head + `<table class="rk-grid"><thead><tr><th></th>${g.caps.map((c, i) => `<th>${msek(c, 0)}${i === 1 ? ', as set' : ''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <p class="rk-note">${esc(line)}</p>` + legend([{ label: `Meets the pass mark, at most ${pct(P.out)}`, color: '#dcfce7' }, { label: 'Does not', color: '#fef3c7' }]), { csv: 'risk-grid', updating: !done });
+}
+registerCsv('risk-grid', () => { const g = state.grid; return !g ? [] : [['Companies that succeed, %', ...g.caps.map(c => `Runs out with ${Math.round(c / 1e6)} MSEK raised`)], ...g.odds.map(o => [o, ...g.caps.map(c => (g.cells[o + ':' + c] ? g.cells[o + ':' + c].pWoundUp : ''))])]; });
 
 // ---------- why futures fail
-const BELIEF_NAMES = { success: 'Companies that succeed', breakout: 'Breakouts among them', tail: 'Spin-offs that grow 10× past the ceiling', multiple: 'Value per krona of yearly revenue',
-  price: 'Prices', growth: 'Monthly growth, Strong and Average', hire: 'Revenue per extra hire', spingrowth: 'Growth above the Factory ceiling', exit: 'Spin-offs sold a year' };
+const BELIEF_NAMES = { success: 'Companies that succeed', breakout: 'Breakouts among them', tail: 'Spin-offs that grow to 10 times their size in the Factory', multiple: 'Value per krona of yearly revenue',
+  price: 'Prices', growth: 'Monthly growth, Breakout and Steady', hire: 'Revenue per extra hire', spingrowth: 'Growth after leaving the Factory', exit: 'Spin-offs sold a year' };
 const pos = q => (q == null ? '–' : q <= -0.5 ? 'Near the low end' : q < -0.15 ? 'Below as set' : q >= 0.5 ? 'Near the high end' : q > 0.15 ? 'Above as set' : 'Close to as set');
 function whyCard() {
   const fut = state.fut, S = state.S;
-  const head = cardHead('Why futures fail', 'Futures that run out of money against futures that last, typical of each.',
-    { tip: 'The futures are split into those wound up and those that last. Each figure is the middle value within each group. Beliefs show where the drawn value typically sat in its range.', extra: '<span class="badge info">All futures</span>' });
+  const head = allHead('Why futures fail', 'Futures that run out of money against futures that last, typical of each.',
+    { tip: 'The futures are split into those where the Factory is closed and those where it lasts. Each figure is the middle value within each group. Beliefs show where the drawn value typically sat in its range.', extra: '' });
   if (!fut) return card(head + loading());
   const w = fut.whyFail;
   if (!w.n[0]) return card(head + emptyState('No future runs out of money', 'Every future lasts the full forecast, so there is nothing to compare.'), { csv: 'risk-why', updating: updating() });
@@ -193,7 +229,7 @@ function whyCard() {
   const bel = Object.entries(w.beliefs || {}).filter(([, v]) => v[0] != null && v[1] != null).sort((a, b) => Math.abs(b[1][0] - b[1][1]) - Math.abs(a[1][0] - a[1][1])).slice(0, 2);
   const rows = row('Companies that succeed', pct(w.success[0]), pct(w.success[1]), w.success[0] < w.success[1]) +
     row('Companies spun off', fmtN(w.spun[0]), fmtN(w.spun[1]), w.spun[0] < w.spun[1]) +
-    row('Lowest cash, month', calOr(S, w.minCashMonth[0], '–'), calOr(S, w.minCashMonth[1], '–'), true) +
+    row('Month cash is lowest', calOr(S, w.minCashMonth[0], '–'), calOr(S, w.minCashMonth[1], '–'), true) +
     bel.map(([k, v]) => row(`${BELIEF_NAMES[k] || k}, drawn`, pos(v[0]), pos(v[1]), false)).join('');
   const sp = w.spun[0] > 0 ? w.spun[1] / w.spun[0] : null;
   const spTxt = w.spun[1] > (w.spun[0] || 0) ? (sp && sp >= 1.5 ? `spin off ${sp >= 2.5 ? Math.round(sp) + ' times as many' : 'more'} companies` : sp == null ? `spin off ${fmtN(w.spun[1])} companies where those that run out spin off none` : 'spin off more companies') : '';
@@ -206,7 +242,7 @@ function whyCard() {
 registerCsv('risk-why', () => {
   const w = state.fut.whyFail, S = state.S;
   return [['Figure', 'Futures that run out', 'Futures that last'], ['Number of futures', w.n[0], w.n[1]], ['Companies that succeed (share)', w.success[0], w.success[1]],
-    ['Companies spun off', w.spun[0], w.spun[1]], ['Lowest cash, month', calOr(S, w.minCashMonth[0], ''), calOr(S, w.minCashMonth[1], '')],
+    ['Companies spun off', w.spun[0], w.spun[1]], ['Month cash is lowest', calOr(S, w.minCashMonth[0], ''), calOr(S, w.minCashMonth[1], '')],
     ...Object.entries(w.beliefs || {}).map(([k, v]) => [`${BELIEF_NAMES[k] || k}, drawn position (-1 low end, 0 as set, +1 high end)`, v[0], v[1]])];
 });
 
@@ -218,7 +254,7 @@ export default {
       headerCard(),
       sensCard(W),
       stressCard(),
-      `<div class="row2">${soon('Capital against odds', 'Chance of running out for each pairing of capital raised and the share of companies that succeed.')}${soon('Break points', 'For each top belief, the value at which fewer than nine futures in ten survive.')}</div>`,
+      `<div class="row2">${gridCard()}${soon('Break points', 'For each of the main beliefs, how far it can fall before the Factory runs out of money in more than one future in ten.')}</div>`,
       whyCard(),
     ].join('');
   },

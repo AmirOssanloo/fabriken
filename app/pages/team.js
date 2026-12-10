@@ -2,9 +2,9 @@
 import { state, F, set } from '../store.js';
 import { timeChart, COLORS as C } from '../charts.js';
 import { sek, cal, esc } from '../format.js';
-import { card, cardHead, field, tag, legend, icon, registerCsv, injectCss } from '../ui.js';
+import { card, cardHead, field, tag, legend, icon, registerCsv, injectCss, exHead } from '../ui.js';
 import { TIPS } from '../tips.js';
-import { loading, isChanged } from './common.js';
+import { loading, isChanged, typical } from './common.js';
 
 injectCss('team', `
 .team-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -62,7 +62,7 @@ function monthTiles() {
   const own = r.nStaff - r.nAuto;
   const tile = (l, v, unit, sub, tone = '') => `<div class="stat-tile ${tone}"><span class="t-caption muted">${l}</span><span class="v"><b class="num">${v}</b>${unit ? `<span class="t-caption muted">${unit}</span>` : ''}</span>${sub ? `<span class="t-caption subtle">${sub}</span>` : ''}</div>`;
   const staffSub = r.nAuto ? `${r.nAuto} hired because the team was full` : own ? `${sek(r.staff)} a month with overhead` : S.staff.length ? 'None working this month' : 'None in the plan';
-  return card(cardHead(`In ${cal(S, m)}, month ${m}`, 'These follow the month picked on the timeline at the bottom of the page.', { tip: TIPS.month, menu: false }) +
+  return card(exHead(`In ${cal(S, m)}, month ${m}`, 'These follow the month picked on the timeline at the bottom of the page.', { tip: TIPS.month, menu: false }) +
     `<div class="team-tiles">
       ${tile('Partners', r.nPartners, '', `${sek(r.partners)} a month with overhead`)}
       ${tile('Other staff', r.nStaff, '', staffSub, r.nAuto ? 'warning' : '')}
@@ -95,7 +95,7 @@ function seatsCard(W) {
     refs: [{ y: S.seatCap, label: `${S.seatCap} seats`, color: '#dc2626' }], shade,
     hover: m => {
       const r = R.months[m - 1];
-      if (gone && m > gone) return `<div class="tt-title">${cal(S, m)}</div><div>The Factory was wound up in ${cal(S, gone)}</div>`;
+      if (gone && m > gone) return `<div class="tt-title">${cal(S, m)}</div><div>The Factory was closed in ${cal(S, gone)}</div>`;
       return `<div class="tt-title">${cal(S, m)}, month ${m}</div><div>Founders and hires ${r.nFounders} of ${S.seatCap} seats</div><div class="tt-muted">${r.nActive} companies inside</div>${r.nFounders > S.seatCap ? `<div>${r.nFounders - S.seatCap} over the seats${r.seatCost ? `, ${sek(r.seatCost)} extra this month` : ''}</div>` : ''}`;
     },
   });
@@ -105,7 +105,7 @@ function seatsCard(W) {
     const m = chart.match(/<rect x="([\d.]+)" y="([\d.]+)" width="[\d.]+" height="[\d.]+" fill="#fef2f2"\/>/);
     if (m) chart = chart.replace('<line class="hover-line"', `<text class="mid" ${+m[1] > W.full * 0.55 ? `x="${(W.full - 16).toFixed(1)}" text-anchor="end"` : `x="${(+m[1] + 14).toFixed(1)}"`} y="${(+m[2] + 18).toFixed(1)}">Over the seats from ${cal(S, over)}, up to ${peak} people</text><line class="hover-line"`);
   }
-  return card(cardHead('Founders and hires against the seats', `People working in the companies each month, in the example future, against the ${S.seatCap} seats.`, { tip: TIPS.seats }) +
+  return card(exHead('Founders and hires against the seats', `People working in the companies each month, in the example future, against the ${S.seatCap} seats.${state.fut ? ` The most people at once number ${typical(state.fut.peak)}.` : ''}`, { tip: TIPS.seats }) +
     `<div class="seats-chart">${chart}</div>` +
     legend([{ label: 'Founders and hires', color: C.teal }, ...(over ? [{ label: 'Over the seats', color: '#fde2e2' }] : []), { label: 'Seats', color: '#dc2626', kind: 'rdash' }]) +
     `<p class="t-small muted">${partnerStarts(S)}</p>`, { csv: 'seats' });
@@ -122,7 +122,7 @@ function peopleCostCard() {
   const items = [['Partners', r.partners, C.blue], ['Other staff', r.staff, C.gold], ['Founders and hires in the companies', r.coPeople, C.teal]];
   const total = items.reduce((a, x) => a + x[1], 0) || 1;
   const share = v => Math.round(v / total * 100);
-  return card(cardHead(`People cost in ${cal(S, m)}`, `Salaries plus ${S.loadPct}% overhead, for the month on the timeline.`, {}) +
+  return card(exHead(`People cost in ${cal(S, m)}`, `Salaries plus ${S.loadPct}% overhead, for the month on the timeline.`, {}) +
     `<div class="pc-list">${items.map(([l, v]) => `<div class="r"><span>${l}</span><span class="num">${sek(v)}</span></div>`).join('')}<div class="r total"><span>Total a month</span><span class="num">${sek(total === 1 ? 0 : total)}</span></div></div>
     <div class="pc-bar">${items.filter(x => x[1] > 0).map(([l, v, c]) => `<span style="flex:${v};background:${c}" data-tip="${esc(l)} ${share(v)}%"></span>`).join('')}</div>
     <p class="t-small muted">Partners ${share(items[0][1])}%, other staff ${share(items[1][1])}%, founders and hires ${share(items[2][1])}%.</p>`, { csv: 'peoplecost' });
@@ -159,7 +159,7 @@ function capacityCard(W) {
     id: 'capacity', w: W.half, h: 170, n: H, S, cursor: curMonth(), yUnit: 'Companies', yFmt: v => String(Math.round(v)), label: 'Companies inside against what the team can look after', layers,
     hover: m => { const r = R.months[m - 1]; return `<div class="tt-title">${cal(S, m)}, month ${m}</div><div>${r.nActive} companies inside</div><div>The team can look after ${ownCapacity(S, r)}</div>${r.nAuto ? `<div>${r.nAuto} operators hired, ${r.capacity} with them</div>` : ''}`; },
   });
-  return card(cardHead('Can the team look after the companies?', `Each partner or operator can look after ${S.perOperator} companies at a time.`, {}) +
+  return card(exHead('Can the team look after the companies?', `Each partner or operator can look after ${S.perOperator} companies at a time.`, {}) +
     `<div class="answer">${answer}</div><p class="t-small">${text}</p>${chart}
     ${legend([{ label: 'Companies inside', color: C.blueSoft }, { label: 'What the team can look after', color: C.ink, kind: 'ln' }, ...(autoPeak ? [{ label: 'With operators hired', color: C.gold, kind: 'dash' }] : [])])}
     <p class="t-caption subtle">${note}</p>`, { csv: 'seats' });
@@ -203,7 +203,7 @@ function inputsCard() {
     <label class="check"><input type="checkbox" data-path="seats.wait" ${seats.wait ? 'checked' : ''}>New companies wait for a free seat</label>
     <div class="sentence"><span>Each partner or operator looks after</span>${field('perOperator', { min: 1, max: 200, int: true, w: 'w120', unit: 'companies', label: 'Companies per person' })}</div>
     <div class="sentence"><label class="check"><input type="checkbox" data-path="autoStaff.on" ${AS.on ? 'checked' : ''}>Hire operators when the team is full, at</label>${field('autoStaff.salary', { value: AS.salary, min: 0, max: 10e6, int: true, w: 'w120', unit: 'SEK', label: 'Salary of an operator hired automatically, SEK a month', disabled: !AS.on })}<span>a month</span></div>
-    <p class="note">Overhead covers employer contributions (31.42%), pension and insurance. The deck plans for about 35 seats and 10 to 15 companies a person.</p>`,
+    <p class="note">Overhead covers employer contributions (31.42%), pension and insurance. The investor presentation plans for about 35 seats and 10 to 15 companies a person.</p>`,
     isChanged(['loadPct', 'salaryGrowth', 'seatCap', 'seats', 'perOperator', 'autoStaff']));
 
   return card(cardHead('Inputs on this page', 'Who the Factory employs and how much room there is. Change one and everything updates.', { menu: false }) + `<div>${partners}${staff}${cap}</div>`, { cls: 'team-inputs' });

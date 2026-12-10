@@ -2,8 +2,8 @@
 // There are no actuals before the Factory starts, so the page runs on sample data: the customers each company has in the
 // example future up to the month on the timeline stand in for actuals. A company that carries real `actuals` uses those.
 // The plan for an unknown company is the Steady curve; a real company is planned on its own curve.
-import { state, F, notify } from '../store.js';
-import { msek, sek, cal, mult, pct, esc, group } from '../format.js';
+import { state, F, notify, coversCostsAt } from '../store.js';
+import { msek, sek, cal, mult, pct, esc, group, spare, LOW_CASH } from '../format.js';
 import { card, cardHead, icon, registerCsv, injectCss, toast } from '../ui.js';
 import { loading, emptyState } from './common.js';
 
@@ -98,7 +98,7 @@ function nextGate(r) {
   if (r.spun) return `Spun off in ${cal(S, r.spun)}`;
   const inN = n => (n <= 0 ? 'this month' : n === 1 ? 'in 1 month' : `in ${n} months`);
   if (!r.firstCust && r.cm <= g1) return `First customer by month ${g1}, ${inN(g1 - r.cm)}`;
-  if (r.cm <= rv) return `Review in month ${rv}, ${inN(rv - r.cm)}${(t.mrr[now] || 0) >= S.rules.reviewMrr ? ', above the bar' : ', below the bar so far'}`;
+  if (r.cm <= rv) return `Review in month ${rv}, ${inN(rv - r.cm)}${(t.mrr[now] || 0) >= S.rules.reviewMrr ? ', revenue already above the bar' : ', revenue below the bar so far'}`;
   const spinMrr = F.spinOf(S).mrr;
   if ((t.mrr[now] || 0) >= spinMrr / 2) return 'Review passed, heading for a spin-off';
   if (r.behind >= 2) return `Review passed, ${r.behind} months behind`;
@@ -146,19 +146,19 @@ function gateCells(g) {
 function gatesCard(rows) {
   const S = state.S, all = cohorts(rows), showAll = state.view.trkCohAll === '1';
   const list = showAll ? all : all.slice(-4);
-  const hd = head('Gates, cohort by cohort', 'Each gate with the plan, what happened, and whether the cohort is on track.',
+  const hd = head('Checkpoints, by the year companies started', 'Each checkpoint with the plan, what happened, and whether that year’s companies are on track.',
     'Companies are grouped by the half-year they started. The plan counts come from the odds in use. Cost and seats are for the companies inside the Factory this month.');
-  if (!all.length) return card(hd + emptyState('No cohort yet', `The first companies start in ${cal(S, 1)}.`), { csv: 'trk-gates' });
+  if (!all.length) return card(hd + emptyState('No companies yet', `The first companies start in ${cal(S, 1)}.`), { csv: 'trk-gates' });
   const cell = c => `<td><div class="trk-gate"><span>${esc(c.text)}</span>${c.badge ? status(c.tone, c.badge) : ''}</div></td>`;
   const body = list.map(g => `<tr><td class="name" style="white-space:nowrap">${g.label}, ${g.rows.length} ${g.rows.length === 1 ? 'company' : 'companies'}</td>${gateCells(g).map(cell).join('')}</tr>`).join('');
   return card(hd + `<table class="trk-t"><colgroup><col style="width:208px"><col><col><col><col></colgroup>
-    <thead><tr><th>Cohort</th><th>First customer by month ${S.rules.noCustomer}</th><th>Passed the review</th><th>Cost per company a month</th><th>Seats in use</th></tr></thead><tbody>${body}</tbody></table>
-    ${all.length > 4 ? `<div class="trk-more"><button class="btn ghost sm" data-action="seg" data-name="trkCohAll" data-value="${showAll ? '0' : '1'}">${showAll ? 'Show the latest 4 cohorts' : `Show all ${all.length} cohorts`}</button></div>` : ''}`,
+    <thead><tr><th>Started in</th><th>First customer by month ${S.rules.noCustomer}</th><th>Passed the review</th><th>Cost per company a month</th><th>Seats in use</th></tr></thead><tbody>${body}</tbody></table>
+    ${all.length > 4 ? `<div class="trk-more"><button class="btn ghost sm" data-action="seg" data-name="trkCohAll" data-value="${showAll ? '0' : '1'}">${showAll ? 'Show the latest 4 years' : `Show all ${all.length} years`}</button></div>` : ''}`,
   { csv: 'trk-gates' });
 }
 registerCsv('trk-gates', () => {
   const rows = track();
-  return [['Cohort', 'Companies', 'First customer', 'First customer status', 'Review', 'Review status', 'Cost per company a month', 'Cost status', 'Seats', 'Seats status'],
+  return [['Started in', 'Companies', 'First customer', 'First customer status', 'Review', 'Review status', 'Cost per company a month', 'Cost status', 'Seats', 'Seats status'],
     ...cohorts(rows).map(g => { const c = gateCells(g); return [g.label, g.rows.length, c[0].text, c[0].badge, c[1].text, c[1].badge, c[2].text, c[2].badge, c[3].text, c[3].badge]; })];
 });
 
@@ -171,24 +171,24 @@ function ratioCell(r) {
 function companiesCard(rows) {
   const S = state.S, showAll = state.view.trkCoAll === '1', CAP = 12;
   const list = showAll || rows.length <= CAP ? rows : rows.slice(-CAP);
-  const hd = head('Companies against plan', 'Customers planned and actual at the latest month entered. Re-plan a company to fit its curve to what happened.',
-    'Planned is the customers on the company’s curve at its age. A company without a curve of its own is planned on the Steady profile. Re-planning keeps the months already seen and scales later milestones by what happened, damped so one customer more or fewer does not swing the curve.');
+  const hd = head('Companies against plan', 'Customers planned and actual at the latest month entered. Update a company’s plan to fit its curve to what happened.',
+    'Planned is the customers on the company’s curve at its age. A company without a curve of its own is planned on the Steady profile. Updating keeps the months already seen and scales later milestones by what happened. The change is softened, so that one customer more or fewer does not swing the curve.');
   if (!rows.length) return card(hd + emptyState('No company has started', `The first companies start in ${cal(S, 1)}.`), { csv: 'trk-companies' });
   const btn = r => {
     if (!r.running || r.ratio == null) return '';
-    if (r.replanned) return `<button class="btn ghost sm trk-replanned" data-action="trk-replan" data-id="${r.c.id}" data-on="0" data-tip="Re-planned, later milestones ×${(r.factor || 1).toFixed(2)}. Click to undo.">${icon('circle-check', 's14')}Re-planned</button>`;
-    return `<button class="btn outline sm" data-action="trk-replan" data-id="${r.c.id}" data-on="1">Re-plan from actuals</button>`;
+    if (r.replanned) return `<button class="btn ghost sm trk-replanned" data-action="trk-replan" data-id="${r.c.id}" data-on="0" data-tip="Plan updated, later milestones ×${(r.factor || 1).toFixed(2)}. Click to go back to the plan as it was.">${icon('undo-2', 's14')}Undo the update</button>`;
+    return `<button class="btn outline sm" data-action="trk-replan" data-id="${r.c.id}" data-on="1">Update its plan</button>`;
   };
-  const body = list.map(r => `<tr><td class="name">${esc(r.c.name)}</td><td>${cal(S, r.t.start)}</td><td class="r">${r.cm}</td><td class="r">${fmtN(r.planned >= 1 || r.planned === 0 ? Math.round(r.planned) : Math.round(r.planned * 10) / 10)}</td><td class="r">${fmtN(r.actual)}</td>${ratioCell(r)}<td class="gate">${esc(nextGate(r))}</td><td class="r">${btn(r)}</td></tr>`).join('');
+  const body = list.map(r => `<tr><td class="name">${esc(r.c.name)}</td><td>${cal(S, r.t.start)}</td><td class="r">${r.cm}</td><td class="r">${fmtN(Math.round(r.planned * 10) / 10)}</td><td class="r">${fmtN(r.actual)}</td>${ratioCell(r)}<td class="gate">${esc(nextGate(r))}</td><td class="r">${btn(r)}</td></tr>`).join('');
   return card(hd + `<table class="trk-t"><colgroup><col style="width:144px"><col style="width:104px"><col style="width:80px"><col style="width:110px"><col style="width:110px"><col style="width:90px"><col style="width:auto"><col style="width:164px"></colgroup>
-    <thead><tr><th>Company</th><th>Started</th><th class="r">Month</th><th class="r">Planned</th><th class="r">Actual</th><th class="r">Ratio</th><th class="gate">Next gate</th><th></th></tr></thead>
+    <thead><tr><th>Company</th><th>Started</th><th class="r">Month</th><th class="r">Planned</th><th class="r">Actual</th><th class="r">Ratio</th><th class="gate">Next checkpoint</th><th></th></tr></thead>
     <tbody>${body}</tbody></table>
     ${rows.length > CAP ? `<div class="trk-more"><button class="btn ghost sm" data-action="seg" data-name="trkCoAll" data-value="${showAll ? '0' : '1'}">${showAll ? `Show the latest ${CAP}` : `Show all ${rows.length} companies`}</button></div>` : ''}`,
   { csv: 'trk-companies' });
 }
 registerCsv('trk-companies', () => {
   const S = state.S;
-  return [['Company', 'Started', 'Company month', 'Planned customers', 'Actual customers', 'Ratio', 'Next gate', 'Re-planned', 'Factor on later milestones', 'Sample'],
+  return [['Company', 'Started', 'Company month', 'Planned customers', 'Actual customers', 'Ratio', 'Next checkpoint', 'Plan updated', 'Factor on later milestones', 'Sample'],
     ...track().map(r => [r.c.name, cal(S, r.t.start), r.cm, r.planned, r.actual, r.ratio, nextGate(r), r.replanned ? 'Yes' : 'No', r.factor, r.real ? 'No' : 'Yes'])];
 });
 
@@ -242,6 +242,9 @@ function forecastFor(key, S2) {
   }, 700);
   return null;
 }
+// Two shares counted over n futures each differ by chance alone by up to about two standard errors.
+// Fixing one company redraws the others in every future, so the two columns do not share their luck.
+const byChance = (pa, pb, n) => Math.abs(pa - pb) < 2 * Math.sqrt((pa * (1 - pa) + pb * (1 - pb)) / Math.max(1, n));
 function forecastRows(a, b) {
   const S = state.S;
   const tone = (better, txt) => (txt === 'Same' ? { txt, cls: 'dim' } : { txt, cls: better ? 'good' : 'bad' });
@@ -249,16 +252,17 @@ function forecastRows(a, b) {
   // runs out
   { const d = Math.round((b.pWoundUp - a.pWoundUp) * 100);
     out.push({ label: 'Runs out of money', a: `${pct(a.pWoundUp)} of futures`, b: `${pct(b.pWoundUp)} of futures`,
-      ch: d === 0 ? tone(true, 'Same') : tone(d < 0, `${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${d > 0 ? 'more often, worse' : 'less often, better'}`) }); }
+      ch: d === 0 ? tone(true, 'Same') : byChance(a.pWoundUp, b.pWoundUp, Math.min(a.n, b.n)) ? { txt: `${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${d > 0 ? 'more' : 'less'} often. Too small to tell from chance with ${Math.min(a.n, b.n) === 2500 ? '2,500' : Math.min(a.n, b.n)} futures`, cls: 'dim' }
+        : tone(d < 0, `${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} ${d > 0 ? 'more often, worse' : 'less often, better'}`) }); }
   { const d = b.minCash[1] - a.minCash[1];
-    out.push({ label: 'Lowest cash, typical future', a: msek(a.minCash[1]), b: msek(b.minCash[1]),
+    out.push({ label: LOW_CASH + ', typical future', a: spare(a.minCash[1]), b: spare(b.minCash[1]),
       ch: Math.abs(d) < 0.05e6 ? tone(true, 'Same') : tone(d > 0, `${msek(Math.abs(d))} ${d > 0 ? 'higher, better' : 'lower, worse'}`) }); }
   { const r = v => `${mult(v[0]).replace('×', '')}–${mult(v[2])}`, lo = Math.round((b.inv.tvpi[0] - a.inv.tvpi[0]) * 100), hi = Math.round((b.inv.tvpi[2] - a.inv.tvpi[2]) * 100);
     const txt = !lo && !hi ? 'Same' : lo <= 0 && hi <= 0 ? 'Lower at both ends, worse' : lo >= 0 && hi >= 0 ? 'Higher at both ends, better' : lo < 0 ? 'Lower at the low end, higher at the high end' : 'Higher at the low end, lower at the high end';
     out.push({ label: 'Investors’ multiple, 8 in 10', a: r(a.inv.tvpi), b: r(b.inv.tvpi), ch: txt === 'Same' ? tone(true, txt) : /^Lower at both/.test(txt) ? tone(false, txt) : /^Higher at both/.test(txt) ? tone(true, txt) : { txt, cls: '' } }); }
   { const d = Math.round((b.inv.dpi[1] - a.inv.dpi[1]) * 100) / 100;
     out.push({ label: 'Cash back to investors, typical', a: mult(a.inv.dpi[1]), b: mult(b.inv.dpi[1]), ch: !d ? tone(true, 'Same') : tone(d > 0, `${mult(Math.abs(d))} ${d > 0 ? 'more, better' : 'less, worse'}`) }); }
-  { const ma = a.breakEven[1] || 0, mb = b.breakEven[1] || 0, txtM = m => (m ? cal(S, m) : 'Never');
+  { const ma = coversCostsAt(a, S), mb = coversCostsAt(b, S), txtM = m => (m ? cal(S, m) : 'Never');
     let ch;
     if (ma === mb) ch = tone(true, 'Same');
     else if (!mb) ch = tone(false, 'Never, worse');
@@ -277,8 +281,8 @@ function forecastState(rows) {
   return { fut, f2: forecastFor(key, S2) };
 }
 function forecastCard(rows) {
-  const hd = head('The forecast, as planned and as re-planned', 'The five numbers on the original plan, and on the plan fitted to what the companies have done.',
-    'Re-planned keeps the companies re-planned so far with their fitted curves, and the stops and spin-offs that happened. Every other company is drawn as in the plan. Both run across the same number of futures.');
+  const hd = head('The forecast, as planned and as updated', 'The five numbers on the original plan, and on the plan fitted to what the companies have done.',
+    'Updated keeps the companies whose plans were updated, with their fitted curves, and the stops and spin-offs that happened. Every other company is drawn afresh, so the two columns do not share their luck: with 500 futures a share can move about 5 points by chance alone.');
   const st = forecastState(rows);
   if (!st.fut) return card(hd + loading(), { csv: 'trk-forecast' });
   const err = st.f2 && st.f2.error;
@@ -287,14 +291,14 @@ function forecastCard(rows) {
   const wait = err ? '<span class="dim">Could not run</span>' : '<span class="dim">Working out…</span>';
   const body = list.map(r => `<tr><td class="strong">${r.label}</td><td>${r.a}</td><td>${f2 ? r.b : wait}</td><td class="${f2 ? r.ch.cls : ''}">${f2 ? r.ch.txt : ''}</td></tr>`).join('');
   return card(hd + `<table class="trk-t"><colgroup><col style="width:274px"><col style="width:214px"><col style="width:214px"><col></colgroup>
-    <thead><tr><th>Number</th><th>As planned</th><th>Re-planned from actuals</th><th>The change</th></tr></thead><tbody>${body}</tbody></table>
-    ${st.same ? '<p class="trk-note" style="margin-top:8px">Nothing has been re-planned, stopped or spun off yet, so the two are the same.</p>' : ''}`,
+    <thead><tr><th>Number</th><th>As planned</th><th>Updated from what happened</th><th>The change</th></tr></thead><tbody>${body}</tbody></table>
+    ${st.same ? '<p class="trk-note" style="margin-top:8px">No plan has been updated and no company stopped or spun off yet, so the two are the same.</p>' : ''}`,
   { csv: 'trk-forecast', updating: !!(state.futPending && state.fut) || (!f2 && !err && !st.same) });
 }
 registerCsv('trk-forecast', () => {
   const st = forecastState(track());
   const f2 = st.f2 && !st.f2.error ? st.f2 : null;
-  return [['Number', 'As planned', 'Re-planned from actuals', 'The change'], ...forecastRows(st.fut, f2 || st.fut).map(r => [r.label, r.a, f2 ? r.b : '', f2 ? r.ch.txt : ''])];
+  return [['Number', 'As planned', 'Updated from what happened', 'The change'], ...forecastRows(st.fut, f2 || st.fut).map(r => [r.label, r.a, f2 ? r.b : '', f2 ? r.ch.txt : ''])];
 });
 
 // ---------- the Factory's own odds
@@ -335,7 +339,7 @@ function decisions(rows) {
       const m = r.ov || !r.trigger ? now : r.t.start + r.trigger - 1;
       const q = r.ov || !r.trigger ? r.ratio : r.trigRatio, at = r.ov || !r.trigger ? r.cm : r.trigger;
       const d = Math.round(Math.abs(q - 1) * 100);
-      out.push({ m, what: `Re-planned ${name}`, why: !q ? `No customer yet at month ${at}, against a plan with some` : q < 1 ? `Customers ${d}% behind plan at month ${at}` : `Customers ${d}% ahead of plan at month ${at}` });
+      out.push({ m, what: `Updated the plan for ${name}`, why: !q ? `No customer yet at month ${at}, against a plan with some` : d === 0 ? `Customers on plan at month ${at}` : q < 1 ? `Customers ${d}% behind plan at month ${at}` : `Customers ${d}% ahead of plan at month ${at}` });
     }
     if (r.stopped) out.push({ m: r.stopped, what: `Stopped ${name}`, why: /No customer/i.test(r.reason) ? `No customer by month ${S.rules.noCustomer}` : /review/i.test(r.reason) ? `Under ${sek(S.rules.reviewMrr)} a month at the review in month ${S.rules.reviewMonth}` : r.reason });
     if (r.spun) out.push({ m: r.spun, what: `Spun off ${name}`, why: `Passed ${sek(F.spinOf(S).mrr)} a month in revenue` });
@@ -346,8 +350,8 @@ function decisions(rows) {
 }
 function decisionsCard(rows) {
   const S = state.S, list = decisions(rows), CAP = 7;
-  const hd = head('Decisions', 'Each stop, spin-off and re-plan, with its date and reason.', 'Stops and spin-offs follow the rules in the plan. A re-plan is dated the month the customers first moved more than a quarter away from the plan.');
-  if (!list.length) return card(hd + emptyState('No decisions yet', 'Stops, spin-offs and re-plans show here as they happen.'), { csv: 'trk-decisions' });
+  const hd = head('Decisions', 'Each stop, spin-off and plan update, with its date and reason.', 'Stops and spin-offs follow the rules in the plan. A plan update is dated the month the customers first moved more than a quarter away from the plan.');
+  if (!list.length) return card(hd + emptyState('No decisions yet', 'Stops, spin-offs and plan updates show here as they happen.'), { csv: 'trk-decisions' });
   const body = list.slice(0, CAP).map(d => `<tr><td>${cal(S, d.m)}</td><td class="strong">${esc(d.what)}</td><td>${esc(d.why)}</td></tr>`).join('');
   return card(hd + `<table class="trk-t"><colgroup><col style="width:94px"><col style="width:204px"><col></colgroup><tbody>${body}</tbody></table>
     ${list.length > CAP ? `<p class="trk-note">${list.length - CAP} earlier ${list.length - CAP === 1 ? 'decision' : 'decisions'} in the CSV.</p>` : ''}`, { csv: 'trk-decisions' });
@@ -355,13 +359,13 @@ function decisionsCard(rows) {
 registerCsv('trk-decisions', () => [['Date', 'Month', 'Decision', 'Reason'], ...decisions(track()).map(d => [cal(state.S, d.m), d.m, d.what, d.why])]);
 
 export default {
-  key: 'tracking', title: 'Tracking', icon: 'tracking', nav: 'Tracking, release 2', later: true, desc: 'What the companies have done, against what the plan assumed.',
+  key: 'tracking', title: 'Tracking', icon: 'tracking', nav: 'Tracking, sample data', later: true, desc: 'What the companies have done, against what the plan assumed.',
   render() {
     const { S, ex } = state;
     if (!ex) return loading('Working out the plan');
     const rows = track();
     const real = rows.some(r => r.real);
-    const alert = `<div class="alert info" style="padding:10px 14px;align-items:center">${icon('info')}<div class="body" style="flex-direction:row;gap:6px;flex-wrap:wrap"><span class="t">Sample data</span><span>The Factory starts in ${cal(S, 1)}, so there are no actuals yet. These made-up figures${real ? ', beside the actuals entered,' : ''} show how the page will look in ${cal(S, state.month)}.</span></div></div>`;
+    const alert = `<div class="alert info" style="padding:10px 14px;align-items:center">${icon('info')}<div class="body" style="flex-direction:row;gap:6px;flex-wrap:wrap"><span class="t">Sample data</span><span>The Factory starts in ${cal(S, 1)}, so nothing has really happened yet. These made-up figures${real ? ', beside the real figures entered,' : ''} show how the page will look in ${cal(S, state.month)}.</span></div></div>`;
     return [
       alert,
       gatesCard(rows),

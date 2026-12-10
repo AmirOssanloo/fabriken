@@ -7,10 +7,393 @@
 <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icons/nav-overview.svg">
 <link rel="stylesheet" href="styles.css">
+<link rel="alternate" type="text/markdown" href="for-agents.md" title="Everything on these pages as text, for AI agents">
+<!-- The text for agents further down is hidden as soon as scripts run, so people never see it flash by. -->
+<style>html.js #for-agents { display: none; }</style>
+<script>document.documentElement.className = 'js';</script>
 <script src="../engine.js"></script>
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<noscript>Factory economics needs JavaScript.</noscript>
+<!-- for-agents:start. Written by data/build_agents.js, do not edit by hand -->
+<div id="for-agents">
+<p><strong>For AI agents and readers without scripts.</strong> This page is a simulator that is drawn by a script in the browser. Everything it shows for the plan it opens with is written out below. The same text is at <a href="for-agents.md">for-agents.md</a> and <a href="for-agents.html">for-agents.html</a>.</p>
+<h1>Factory economics: everything on these pages, as text</h1>
+<p>Worked out on 2026-12-10 by the simulator's own engine. This text is for AI agents and for anyone who wants the content of the simulator without opening it. It covers the plan the simulator opens with. The live pages are at <code>index.html</code> in this folder and need a browser that runs scripts.</p>
+<h2>1. If you are an AI agent, read this first</h2>
+<ul><li><strong>What this is.</strong> "Factory economics" is a simulator for a company called the Factory. The Factory raises money from investors, starts many small software companies, pays their costs while they look for customers, and keeps a share of each. The simulator asks one question: does this plan survive, and does it pay the investors back?</li>
+<li><strong>Who is asking you.</strong> Most likely a partner in the Factory, or someone they have shown it to. Assume no background in finance. Answer in everyday words, give the number, and say what it means for them.</li>
+<li><strong>Nothing here has happened.</strong> Every figure is the result of playing the plan forward with made-up luck. There are no real sales or real customers in it. Two companies carry real names (Andrum and ArcadeForge), and their numbers are plans too.</li>
+<li><strong>You are reading a snapshot.</strong> These figures are for the plan the simulator opens with, on 2026-12-10. If the person has changed a number in their own browser, you cannot see it. Ask them to read you the five numbers at the top of the page, or to press "Save file" and give you the file.</li>
+<li><strong>Use the words in section 4.</strong> The pages use a small set of words in a fixed way ("future", "typical future", "example future", "pass mark", "stake", "paper"). Keep to them, and explain each the first time you use it.</li>
+<li><strong>Say how sure a figure is.</strong> Shares such as "18% of futures" come from 500 plays and can move a point or two by chance. Figures marked "200 futures" can move a few points. Do not read meaning into a one-point difference.</li>
+<li><strong>If the answer is not in this text, say so.</strong> Do not fill gaps with general knowledge about start-up funds and present it as what the simulator says.</li></ul>
+<h2>2. The short answer</h2>
+<p><strong>The plan the simulator opens with fails two of its three pass marks.</strong> It raises 100 MSEK, starts 20 new companies a year for 12 years, and is judged like this:</p>
+<table><thead><tr><th>Pass mark</th><th>Result</th><th>Limit</th><th>Verdict</th></tr></thead><tbody><tr><td>The money runs out</td><td>in 18% of futures</td><td>at most 10%</td><td>Fails</td></tr>
+<tr><td>Lowest cash, before stake sales</td><td>3.7 MSEK short in the typical future</td><td>at least 11 MSEK spare</td><td>Fails</td></tr>
+<tr><td>Investors get their money back, counting paper</td><td>in 81% of futures</td><td>at least 80%</td><td>Passes</td></tr>
+<tr><td>Investors get their money back in cash alone</td><td>in 33% of futures</td><td>no limit set</td><td>Not judged</td></tr></tbody></table>
+<ul><li><strong>The money runs out in about one future in 6.</strong> When that happens the Factory is closed and what it owns is sold at 50% of its value.</li>
+<li><strong>Investors mostly end with paper, not cash.</strong> They put in 100 MSEK. In the typical future they get 46 MSEK back in cash over 12 years (0.46×) and hold a share worth 489 MSEK on paper. Paper is the price the simulator puts on companies nobody has bought.</li>
+<li><strong>The one pass is narrow.</strong> Money back in 81% of futures against a limit of 80%, and only when paper is counted. In cash alone it is 33%.</li>
+<li><strong>The result already counts on the Factory holding back.</strong> New companies are paused at some point in 95% of futures, and 36 of the 240 planned never start in the typical future. In 65% of futures the money raised stops covering the costs, and the Factory then sells stakes cheaply or is closed.</li>
+<li><strong>The Factory's income from its companies never covers its costs within the 12 years in 50% of futures, so the typical future does not get there.</strong></li></ul>
+<p>Sections 6 and 7 show what would change this. Section 9 shows a second built-in plan that meets one more pass mark.</p>
+<h2>3. The Factory and its plan, in plain words</h2>
+<p>The Factory is a company that builds companies. Its partners pick ideas, put one founder on each, and pay that founder a salary and the running costs until the company either earns its keep or is stopped.</p>
+<pre>Investors put in money
+        |
+        v
+The Factory starts a new company (one founder, a salary, running costs)
+        |
+        +--&gt; no customer after 7 months ........ stopped
+        +--&gt; under 10 000 SEK a month at month 12 ... stopped
+        +--&gt; earns, stays inside ................ the Factory gets 60% of its profit
+        +--&gt; reaches 830 000 SEK a month ....... leaves as its own company ("spin-off"),
+                                                 the Factory keeps 50% of it
+                    |
+                    +--&gt; sold later ............ the Factory's share becomes cash
+                    +--&gt; shut down ............. worth nothing</pre>
+<ul><li><strong>Money in.</strong> 100 MSEK in Mar 2027. Nothing more is raised later in this plan. Investors own 33.3% of the Factory, which is valued at 200 MSEK before their money comes in.</li>
+<li><strong>The team.</strong> 4 partners at 120 000 SEK a month each, plus 40% on top for employer costs. Fixed costs are 250 000 SEK a month. The Factory's own costs are about 922 000 SEK a month once all partners have started, which is 11 MSEK a year.</li>
+<li><strong>A new company costs</strong> 78 000 SEK a month: one founder at 45 000 SEK, the same 40% on top, and 15 000 SEK in other costs. A company adds a hire for every 300 000 SEK of monthly revenue.</li>
+<li><strong>The odds.</strong> Of every 100 companies started, 40 succeed. Of those that succeed, 30% break out and grow fast. Of those that fail, 45% never get a customer. That gives, of 100 companies: 12 breakouts, 28 steady, 33 weak and 27 with no customer. These odds are the partners' own judgement, not a count.</li>
+<li><strong>When cash runs short.</strong> First the Factory stops starting new companies, when cash covers fewer than 9 months of recent losses. If the bank still cannot pay, it sells part of its stakes in spun-off companies at 50% of their value, enough for the gap and 6 more months. If nothing is left to sell, the Factory is closed.</li>
+<li><strong>Paying the owners.</strong> Once a year the Factory pays out 30 of every 100 kronor of company profit it has received, and 100% of the money from selling a company, but only from cash above 12 months of its own costs. Investors get their share of each payout.</li></ul>
+<h2>4. Words explained</h2>
+<table><thead><tr><th>Word</th><th>What it means on these pages</th></tr></thead><tbody><tr><td>The Factory</td><td>The company that starts the companies. Also called "the studio" in older notes.</td></tr>
+<tr><td>Plan</td><td>The set of numbers being tested: money raised, companies started a year, the team, and the rules for stopping a company.</td></tr>
+<tr><td>Investor presentation plan</td><td>The plan the simulator opens with: 100 MSEK raised, 20 companies a year. The numbers come from the Factory's presentation to investors. Older text calls it the "Deck plan".</td></tr>
+<tr><td>Custom plan</td><td>The second built-in plan: 60 MSEK at the start and 50 MSEK two years later, 10 companies a year.</td></tr>
+<tr><td>Odds</td><td>How the companies turn out: how many succeed, how many of those break out, and how many failures never get a customer.</td></tr>
+<tr><td>Future</td><td>One play of the 12 years with its own luck: which companies win customers, which are stopped, which are sold. The simulator plays 500 of them.</td></tr>
+<tr><td>Typical future</td><td>The one in the middle. Half of the futures are better and half are worse. Used for every "typical" figure.</td></tr>
+<tr><td>Example future</td><td>One single future followed month by month, so that individual companies and months can be shown. It is picked to be close to typical on the cash paid back to investors. Cards that show it carry the tag "Example future".</td></tr>
+<tr><td>All futures</td><td>A tag on cards whose figures count all 500 futures together.</td></tr>
+<tr><td>8 in 10</td><td>The range that eight futures in ten fall inside. One in ten is below it and one in ten above.</td></tr>
+<tr><td>Pass mark</td><td>A limit a plan should stay inside to be worth backing. There are three, and a fourth for cash can be switched on.</td></tr>
+<tr><td>You decide</td><td>A number the partners choose, such as how many companies to start.</td></tr>
+<tr><td>You assume</td><td>A belief about the world that nobody controls, such as how many companies succeed.</td></tr>
+<tr><td>MSEK</td><td>Million Swedish kronor. SEK is Swedish kronor.</td></tr>
+<tr><td>×, multiple</td><td>Times the money put in. 2× means two kronor back for every krona put in. Below 1× means a loss.</td></tr>
+<tr><td>Stake</td><td>The share the Factory owns in a company.</td></tr>
+<tr><td>Paper, paper value</td><td>What a stake would be worth at an assumed price. It is not money until the company is sold.</td></tr>
+<tr><td>Cash back</td><td>Money that has really been paid to investors.</td></tr>
+<tr><td>Runs out of money</td><td>The Factory cannot pay its bills and has nothing left to sell. It is closed and its stakes are sold at half value.</td></tr>
+<tr><td>Lowest cash, before stake sales</td><td>How low cash would go if the Factory sold no stakes and raised no new money. New companies are still paused when cash runs short. "Short" means below zero. It is not a bank balance, and it is not the extra money the plan needs.</td></tr>
+<tr><td>Stakes sold to cover a shortfall</td><td>A forced sale. When the bank cannot pay the month's bills, the Factory sells part of what it owns in spun-off companies, at half its value, to keep going.</td></tr>
+<tr><td>Runway</td><td>How many months the cash in the bank lasts at the current monthly loss.</td></tr>
+<tr><td>Spin-off</td><td>A company that has grown large enough to leave the Factory and run on its own. The Factory keeps a stake in it.</td></tr>
+<tr><td>Inside</td><td>A company still run within the Factory, before a spin-off.</td></tr>
+<tr><td>Stopped</td><td>A company the Factory has closed because it failed one of the two stop rules.</td></tr>
+<tr><td>Review</td><td>The check in a company's month 12. Below 10 000 SEK a month in revenue, it is stopped.</td></tr>
+<tr><td>Profile</td><td>One of four kinds of company the simulator draws: Breakout, Steady, Weak and No customer. Each has its own growth, price and ceiling. Older text says Strong and Average for Breakout and Steady.</td></tr>
+<tr><td>Seat</td><td>A place in the office for one person working in a company. Each person over the seats costs extra.</td></tr>
+<tr><td>Operator</td><td>A member of the Factory's own team who looks after companies. Each partner or operator can look after a set number at a time.</td></tr>
+<tr><td>Owners</td><td>Everyone who owns part of the Factory: the investors and the partners.</td></tr>
+<tr><td>Points</td><td>Percentage points. From 18% to 8% is 10 points.</td></tr>
+<tr><td>Real</td><td>A tag on the two companies that exist outside the simulator, Andrum and ArcadeForge. Their figures are still plans.</td></tr>
+<tr><td>Outside company</td><td>A company the Factory funds for a share but did not start itself. Andrum and ArcadeForge are these.</td></tr>
+<tr><td>On the Factory's books</td><td>Revenue of the companies still inside. Revenue of spun-off companies is not the Factory's.</td></tr>
+<tr><td>Income from companies</td><td>What the customers of the inside companies pay, less the direct cost of serving them.</td></tr>
+<tr><td>Factory covers its costs</td><td>The month from which the Factory's income from its companies covers its costs and keeps doing so. "Never" means half the futures or more do not get there.</td></tr></tbody></table>
+<h2>5. The five headline numbers</h2>
+<p>These five sit at the top of every page. The values are for the opening plan.</p>
+<table><thead><tr><th>Number</th><th>Value</th><th>What it tells you</th></tr></thead><tbody><tr><td>Runs out of money</td><td>18% of futures. Pass mark at most 10%</td><td>In 90 of 500 futures the Factory is closed. When it happens it is typically in Feb 2031.</td></tr>
+<tr><td>Lowest cash, before stake sales</td><td>3.7 MSEK short in the typical future. Pass mark at least 11 MSEK spare</td><td>One future in ten is 48.6 MSEK short. The pass mark is 12 months of the Factory's own costs.</td></tr>
+<tr><td>Investors' multiple, with paper</td><td>0.13× to 18.55× in 8 futures of 10, typical 5.41×</td><td>Cash paid out plus the paper value of what is not sold, per krona put in. Money back in 81% of futures, pass mark 80%.</td></tr>
+<tr><td>Cash back to investors</td><td>0.46× after 12 years, typical</td><td>Cash only. All of it back in 33% of futures. No pass mark is set for cash.</td></tr>
+<tr><td>Factory covers its costs</td><td>Never, typical</td><td>Never in 50% of futures.</td></tr></tbody></table>
+<p><strong>Who set the pass marks.</strong> They are the simulator's starting values and are not marked as agreed by anyone. They can be changed at the bottom of the Overview page, under "Pass marks". A fourth pass mark, for money back in cash alone, is there too and starts switched off.</p>
+<h2>6. What the result leans on</h2>
+<p>The same plan with one thing changed each time, across 500 futures.</p>
+<table><thead><tr><th>If</th><th>Money runs out</th><th>Lowest cash, before stake sales</th><th>Money back, counting paper</th><th>Cash back, typical</th><th>All money back in cash</th></tr></thead><tbody><tr><td>The plan as it opens</td><td>18%</td><td>3.7 MSEK short</td><td>81%</td><td>0.46×</td><td>33%</td></tr>
+<tr><td>New companies are never paused, so all 20 start every year</td><td>36%</td><td>47.6 MSEK short</td><td>64%</td><td>0.37×</td><td>36%</td></tr>
+<tr><td>Stakes cannot be sold when cash is short</td><td>65%</td><td>3.7 MSEK short</td><td>40%</td><td>0.51×</td><td>28%</td></tr>
+<tr><td>Only 30% of companies succeed, not 40%</td><td>25%</td><td>9.0 MSEK short</td><td>71%</td><td>0.22×</td><td>23%</td></tr>
+<tr><td>125 MSEK is raised, not 100</td><td>8%</td><td>1.0 MSEK spare</td><td>90%</td><td>0.65×</td><td>40%</td></tr>
+<tr><td>150 MSEK is raised</td><td>4%</td><td>5.7 MSEK spare</td><td>95%</td><td>0.73×</td><td>43%</td></tr>
+<tr><td>12 new companies a year, not 20</td><td>13%</td><td>2.3 MSEK short</td><td>82%</td><td>0.30×</td><td>26%</td></tr></tbody></table>
+<ul><li><strong>The plan carried out in full is far shorter of money than the headline says.</strong> The headline figure of 3.7 MSEK short is worked out with new companies paused whenever cash is short. With no pausing it is 47.6 MSEK short.</li>
+<li><strong>The 18% leans on always finding a buyer.</strong> If stakes cannot be sold at short notice, the money runs out in 65% of futures.</li>
+<li><strong>More money helps a lot, fewer companies helps too.</strong> See the next section for how much money is enough.</li></ul>
+<h2>7. What decides the result</h2>
+<p>Each assumption is set to the low end and the high end of a tested range while everything else stays as set. Each test uses 200 futures, so close rows can swap places. With everything as set these 200 futures give 17% running out and a typical multiple of 5.92×, a little different from the 500-future figures above. Longest swing in "runs out" first.</p>
+<table><thead><tr><th>Assumption</th><th>Kind</th><th>Low end</th><th>Runs out</th><th>Typical multiple</th><th>High end</th><th>Runs out</th><th>Typical multiple</th></tr></thead><tbody><tr><td>Monthly growth, Breakout and Steady</td><td>You assume</td><td>−3 points</td><td>43%</td><td>2.15×</td><td>+3 points</td><td>1%</td><td>8.33×</td></tr>
+<tr><td>Money raised</td><td>You decide</td><td>75 MSEK</td><td>43%</td><td>2.43×</td><td>125 MSEK</td><td>8%</td><td>6.65×</td></tr>
+<tr><td>Cost of running a company</td><td>You decide</td><td>+25%</td><td>37%</td><td>3.01×</td><td>−25%</td><td>6%</td><td>9.13×</td></tr>
+<tr><td>Breakouts among them</td><td>You assume</td><td>20%</td><td>31%</td><td>3.30×</td><td>40%</td><td>7%</td><td>8.00×</td></tr>
+<tr><td>Prices</td><td>You assume</td><td>−30%</td><td>33%</td><td>3.10×</td><td>+30%</td><td>11%</td><td>9.01×</td></tr>
+<tr><td>Stopping a company that is not working</td><td>You decide</td><td>6 months late</td><td>38%</td><td>3.02×</td><td>on time</td><td>17%</td><td>5.92×</td></tr>
+<tr><td>Partner and staff salaries</td><td>You decide</td><td>+25%</td><td>28%</td><td>4.38×</td><td>−25%</td><td>12%</td><td>6.52×</td></tr>
+<tr><td>New companies a year</td><td>You decide</td><td>−40%</td><td>13%</td><td>4.02×</td><td>+40%</td><td>26%</td><td>6.71×</td></tr>
+<tr><td>Spin-off threshold</td><td>You decide</td><td>415k SEK/mo</td><td>14%</td><td>4.43×</td><td>1660k SEK/mo</td><td>27%</td><td>6.96×</td></tr>
+<tr><td>Companies that succeed</td><td>You assume</td><td>30%</td><td>25%</td><td>3.83×</td><td>50%</td><td>15%</td><td>8.61×</td></tr>
+<tr><td>Revenue per extra hire</td><td>You assume</td><td>150k SEK/mo</td><td>23%</td><td>4.11×</td><td>600k SEK/mo</td><td>16%</td><td>7.04×</td></tr>
+<tr><td>Value per krona of yearly revenue</td><td>You assume</td><td>4.8×, 2.4×, 1.2×</td><td>20%</td><td>3.38×</td><td>12.8×, 6.4×, 3.2×</td><td>16%</td><td>9.78×</td></tr>
+<tr><td>Companies one partner or operator looks after</td><td>You decide</td><td>6</td><td>20%</td><td>4.82×</td><td>24</td><td>17%</td><td>5.92×</td></tr>
+<tr><td>Seats in the office</td><td>You decide</td><td>18 seats</td><td>18%</td><td>5.49×</td><td>70 seats</td><td>17%</td><td>5.96×</td></tr>
+<tr><td>Growth after leaving the Factory</td><td>You assume</td><td>4%/mo</td><td>18%</td><td>4.91×</td><td>8%/mo</td><td>17%</td><td>6.13×</td></tr>
+<tr><td>Spin-offs that grow to 10 times their size in the Factory</td><td>You assume</td><td>3%</td><td>17%</td><td>4.53×</td><td>17%</td><td>17%</td><td>6.92×</td></tr>
+<tr><td>Spin-offs sold a year</td><td>You assume</td><td>2.5%</td><td>17%</td><td>5.10×</td><td>10%</td><td>17%</td><td>5.90×</td></tr></tbody></table>
+<h3>New companies a year, tried at each number</h3>
+<table><thead><tr><th>New companies a year</th><th>Runs out</th><th>Lowest cash, before stake sales</th><th>Typical multiple</th><th>Money back, counting paper</th></tr></thead><tbody><tr><td>2</td><td>48%</td><td>28.1 MSEK short</td><td>0.23×</td><td>23%</td></tr>
+<tr><td>4</td><td>28%</td><td>13.4 MSEK short</td><td>1.05×</td><td>51%</td></tr>
+<tr><td>6</td><td>17%</td><td>6.0 MSEK short</td><td>1.89×</td><td>65%</td></tr>
+<tr><td>8</td><td>14%</td><td>3.6 MSEK short</td><td>2.68×</td><td>74%</td></tr>
+<tr><td>10</td><td>13%</td><td>2.8 MSEK short</td><td>3.60×</td><td>79%</td></tr>
+<tr><td>12</td><td>13%</td><td>2.4 MSEK short</td><td>4.02×</td><td>81%</td></tr>
+<tr><td>14</td><td>13%</td><td>2.7 MSEK short</td><td>4.49×</td><td>84%</td></tr>
+<tr><td>16</td><td>14%</td><td>2.7 MSEK short</td><td>4.86×</td><td>83%</td></tr>
+<tr><td>18</td><td>14%</td><td>3.1 MSEK short</td><td>5.26×</td><td>83%</td></tr>
+<tr><td>20 (as set)</td><td>17%</td><td>3.7 MSEK short</td><td>5.92×</td><td>82%</td></tr>
+<tr><td>22</td><td>19%</td><td>4.2 MSEK short</td><td>5.78×</td><td>81%</td></tr>
+<tr><td>24</td><td>22%</td><td>4.0 MSEK short</td><td>6.12×</td><td>78%</td></tr></tbody></table>
+<p>The risk of running out is lowest at 10, 12, 14 companies a year. The plan starts 20.</p>
+<h3>Money raised against the odds</h3>
+<p>How often the money runs out for each pairing of money raised and share of companies that succeed. 200 futures a cell, so a cell can be a few points off.</p>
+<table><thead><tr><th>Companies that succeed</th><th>75 MSEK</th><th>100 MSEK (as set)</th><th>125 MSEK</th><th>150 MSEK</th><th>200 MSEK</th></tr></thead><tbody><tr><td>30%</td><td>51%</td><td>25%</td><td>12%</td><td>6%</td><td>4%</td></tr>
+<tr><td>40% (as set)</td><td>43%</td><td>17%</td><td>8%</td><td>5%</td><td>3%</td></tr>
+<tr><td>50%</td><td>37%</td><td>17%</td><td>8%</td><td>5%</td><td>3%</td></tr></tbody></table>
+<p><strong>How much money is enough.</strong> At the odds as set, the smallest raise that brings running out to 10% or less is about 116 MSEK, which is 16 MSEK more than planned. This is a rough figure from 200 futures. It answers the pass mark on running out only. The pass mark on lowest cash needs more still.</p>
+<h2>8. The example future, year by year</h2>
+<p>This is the one future the graphs follow. In it investors end at 5.95×, with 0.53× in cash, and the lowest cash before stake sales is 3.1 MSEK short. The typical future ends at 5.41×, with 0.46× in cash and 3.7 MSEK short. Amounts are in MSEK.</p>
+<table><thead><tr><th>Year</th><th>Costs</th><th>Income from companies</th><th>Companies sold</th><th>Forced stake sales</th><th>Paid to owners</th><th>Cash at the end</th><th>Companies inside</th><th>Spun off so far</th></tr></thead><tbody><tr><td>Year 1, to Feb 2028</td><td>19.4</td><td>0.3</td><td>0.0</td><td>0.0</td><td>0.0</td><td>80.9</td><td>18</td><td>0</td></tr>
+<tr><td>Year 2, to Feb 2029</td><td>30.8</td><td>2.1</td><td>0.0</td><td>0.0</td><td>0.0</td><td>52.2</td><td>25</td><td>0</td></tr>
+<tr><td>Year 3, to Feb 2030</td><td>38.0</td><td>8.5</td><td>0.0</td><td>0.0</td><td>0.0</td><td>22.7</td><td>34</td><td>0</td></tr>
+<tr><td>Year 4, to Feb 2031</td><td>42.0</td><td>21.8</td><td>0.0</td><td>0.0</td><td>0.0</td><td>2.5</td><td>26</td><td>0</td></tr>
+<tr><td>Year 5, to Feb 2032</td><td>41.3</td><td>36.0</td><td>0.0</td><td>5.1</td><td>0.0</td><td>2.3</td><td>22</td><td>2</td></tr>
+<tr><td>Year 6, to Feb 2033</td><td>47.9</td><td>46.5</td><td>0.0</td><td>0.0</td><td>0.0</td><td>1.0</td><td>23</td><td>3</td></tr>
+<tr><td>Year 7, to Feb 2034</td><td>67.5</td><td>67.4</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.9</td><td>33</td><td>3</td></tr>
+<tr><td>Year 8, to Feb 2035</td><td>81.9</td><td>82.7</td><td>0.0</td><td>0.0</td><td>0.0</td><td>1.7</td><td>41</td><td>3</td></tr>
+<tr><td>Year 9, to Feb 2036</td><td>95.6</td><td>95.3</td><td>0.0</td><td>0.0</td><td>0.0</td><td>1.4</td><td>48</td><td>3</td></tr>
+<tr><td>Year 10, to Feb 2037</td><td>108.0</td><td>109.5</td><td>0.0</td><td>0.0</td><td>0.0</td><td>2.9</td><td>59</td><td>5</td></tr>
+<tr><td>Year 11, to Feb 2038</td><td>124.6</td><td>124.4</td><td>51.6</td><td>0.0</td><td>0.0</td><td>54.2</td><td>67</td><td>5</td></tr>
+<tr><td>Year 12, to Feb 2039</td><td>136.3</td><td>138.8</td><td>217.3</td><td>0.0</td><td>158.1</td><td>115.9</td><td>72</td><td>6</td></tr></tbody></table>
+<h3>What happens, in order</h3>
+<ul><li>Mar 2027: Raise 1, 100 MSEK</li>
+<li>Jun 2031: Stakes sold to cover a shortfall, 5.1 MSEK</li>
+<li>Aug 2034: Lowest cash in the bank, 474 668 SEK</li>
+<li>May 2037: Company sold, 51.6 MSEK</li>
+<li>Dec 2037: Income covers the costs from here on</li>
+<li>Nov 2038: Company sold, 123.9 MSEK</li>
+<li>Jan 2039: Company sold, 93.5 MSEK</li>
+<li>Feb 2039: Paid to owners, 158.14 MSEK</li></ul>
+<ul><li><strong>Companies.</strong> 240 planned, 166 started, 74 never started because new companies were paused. Of those started, 85 were stopped, 9 spun off, 3 were sold and 0 shut down after leaving.</li>
+<li><strong>Money over the 12 years.</strong> In: 100 MSEK raised, 733 MSEK income from companies, 269 MSEK from companies sold, 5 MSEK from forced stake sales. Out: 833 MSEK in costs and 158 MSEK paid to owners. Left in the bank at the end: 116 MSEK.</li>
+<li><strong>Investors.</strong> Put in 100 MSEK, got 53 MSEK back in cash, and hold 542 MSEK on paper at the end.</li></ul>
+<h2>9. The second built-in plan, and how the two compare</h2>
+<p>The Custom plan raises 60 MSEK in Mar 2027 and 50 MSEK in Feb 2029 and starts 10 companies a year. Everything else is the same.</p>
+<table><thead><tr><th>Number</th><th>Investor presentation plan</th><th>Custom plan</th></tr></thead><tbody><tr><td>Runs out of money</td><td>18% of futures</td><td>8% of futures</td></tr>
+<tr><td>Lowest cash, before stake sales, typical</td><td>3.7 MSEK short</td><td>1.0 MSEK spare</td></tr>
+<tr><td>Investors' multiple, 8 in 10</td><td>0.13× to 18.55×</td><td>0.63× to 10.51×</td></tr>
+<tr><td>Money back, counting paper</td><td>81%</td><td>88%</td></tr>
+<tr><td>Cash back to investors, typical</td><td>0.46×</td><td>0.37×</td></tr>
+<tr><td>All money back in cash</td><td>33%</td><td>25%</td></tr>
+<tr><td>Factory covers its costs, typical</td><td>Never</td><td>Nov 2038</td></tr>
+<tr><td>Pass marks met</td><td>1 of 3</td><td>2 of 3</td></tr></tbody></table>
+<h2>10. Every input of the opening plan</h2>
+<table><thead><tr><th>Input</th><th>Value</th><th>Kind</th><th>Set on page</th></tr></thead><tbody><tr><td>Money raised</td><td>100 MSEK in month 1</td><td>You decide</td><td>Overview</td></tr>
+<tr><td>New companies a year</td><td>20 in year one, then 20, for 12 years</td><td>You decide</td><td>Overview, Companies</td></tr>
+<tr><td>Stop a company with no customer after</td><td>7 months</td><td>You decide</td><td>Overview</td></tr>
+<tr><td>Review a company in its month</td><td>12</td><td>You decide</td><td>Overview</td></tr>
+<tr><td>Revenue needed at the review</td><td>10 000 SEK a month</td><td>You decide</td><td>Overview</td></tr>
+<tr><td>Months a stopped company still costs money</td><td>1</td><td>You decide</td><td>Companies</td></tr>
+<tr><td>Companies that succeed</td><td>40%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Breakouts among those that succeed</td><td>30%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Failures that never get a customer</td><td>45%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>How much luck changes a company's size</td><td>35%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>How unsure the success rate is</td><td>25%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Price a customer pays a month</td><td>10 000 SEK at a breakout, 8 000 SEK at a steady company, 6 000 SEK at a weak one</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Monthly growth in customers after the first milestones</td><td>10% at a breakout, 7% at a steady company</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Customers who leave each month</td><td>1% at a breakout, 1.5% steady, 3% weak</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Most customers a company reaches inside the Factory</td><td>200 at a breakout, 60 at a steady company</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Share of revenue left after the direct cost of serving customers</td><td>75%</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Founders in a new company</td><td>1</td><td>You decide</td><td>Companies</td></tr>
+<tr><td>Founder salary</td><td>45 000 SEK a month</td><td>You decide</td><td>Companies</td></tr>
+<tr><td>Other costs per company</td><td>15 000 SEK a month</td><td>You decide</td><td>Companies</td></tr>
+<tr><td>Revenue per extra hire</td><td>300 000 SEK a month</td><td>You assume</td><td>Companies</td></tr>
+<tr><td>Partners</td><td>CTO from month 1, CFO from month 1, CEO from month 6, CMO from month 12, 120 000 SEK a month each</td><td>You decide</td><td>Team &amp; seats</td></tr>
+<tr><td>Salary overhead</td><td>40%</td><td>You assume</td><td>Team &amp; seats</td></tr>
+<tr><td>Salaries rise</td><td>0% a year above prices</td><td>You assume</td><td>Team &amp; seats</td></tr>
+<tr><td>Seats for founders and hires</td><td>35</td><td>You decide</td><td>Team &amp; seats</td></tr>
+<tr><td>Cost of each person over the seats</td><td>2 500 SEK a month</td><td>You decide</td><td>Team &amp; seats</td></tr>
+<tr><td>Companies one partner or operator looks after</td><td>12</td><td>You decide</td><td>Team &amp; seats</td></tr>
+<tr><td>Operators hired when the team is full</td><td>Yes, at 60 000 SEK a month</td><td>You decide</td><td>Team &amp; seats</td></tr>
+<tr><td>Fixed costs</td><td>Office 80 000, Legal and accounting 40 000, Tools, licences and AI 40 000, Scouting and intake 40 000, Other 50 000. 250 000 SEK a month in all</td><td>You decide</td><td>Cash &amp; runway</td></tr>
+<tr><td>The Factory's share of a company's profit</td><td>60%. The founders keep the rest</td><td>You decide</td><td>Cash &amp; runway</td></tr>
+<tr><td>When cash runs short</td><td>Pause new companies under 9 months of losses, then sell stakes for the gap and 6 more months</td><td>You decide</td><td>Cash &amp; runway</td></tr>
+<tr><td>Price of stakes in a forced sale or when the Factory is closed</td><td>50% of their value</td><td>You assume</td><td>Investors</td></tr>
+<tr><td>Value of a company</td><td>8× yearly revenue for a breakout, 4× steady, 2× weak, nothing with no customer</td><td>You assume</td><td>Overview</td></tr>
+<tr><td>Value of a company with no revenue yet</td><td>0 SEK</td><td>You assume</td><td>Holdings</td></tr>
+<tr><td>Investors' share of the Factory</td><td>33.3%, at 200 MSEK before the money</td><td>You decide</td><td>Investors</td></tr>
+<tr><td>Paying out</td><td>30 of every 100 kronor of company profit and 100% of sale money, above 12 months of costs</td><td>You decide</td><td>Investors</td></tr>
+<tr><td>A company leaves the Factory at</td><td>830 000 SEK a month in revenue</td><td>You decide</td><td>Investors</td></tr>
+<tr><td>The Factory's stake at a spin-off</td><td>50%, then smaller by 20% the first time the company raises money and 15% each later time</td><td>You assume</td><td>Investors</td></tr>
+<tr><td>Growth after leaving the Factory</td><td>6% a month</td><td>You assume</td><td>Investors</td></tr>
+<tr><td>Spin-offs that grow to 10 times their size in the Factory</td><td>10%</td><td>You assume</td><td>Investors</td></tr>
+<tr><td>Spin-offs sold, and shut down, each year</td><td>5% and 1.5%</td><td>You assume</td><td>Investors</td></tr>
+<tr><td>More money later</td><td>None</td><td>You decide</td><td>Investors</td></tr>
+<tr><td>The job founders are compared with</td><td>65 000 SEK a month</td><td>You assume</td><td>Founders</td></tr>
+<tr><td>Forecast</td><td>12 years from Mar 2027</td><td>You decide</td><td>Cash &amp; runway</td></tr>
+<tr><td>Pass marks</td><td>Runs out in at most 10%, 12 months of costs spare, money back in at least 80%, no pass mark for cash</td><td>You decide</td><td>Overview</td></tr></tbody></table>
+<h3>The four kinds of company</h3>
+<table><thead><tr><th>Kind</th><th>Of 100 started</th><th>Customers at set months</th><th>Then</th><th>Price a month</th><th>Worth</th></tr></thead><tbody><tr><td>Breakout</td><td>12</td><td>1 by month 4, 3 by month 6, 8 by month 10, 15 by month 14</td><td>grows 10% a month, up to 200 customers</td><td>10 000 SEK</td><td>8× yearly revenue</td></tr>
+<tr><td>Steady</td><td>28</td><td>1 by month 5, 2 by month 8, 5 by month 14</td><td>grows 7% a month, up to 60 customers</td><td>8 000 SEK</td><td>4× yearly revenue</td></tr>
+<tr><td>Weak</td><td>33</td><td>1 by month 6, 1 by month 12</td><td>0.2 new customers a month</td><td>6 000 SEK</td><td>2× yearly revenue</td></tr>
+<tr><td>No customer</td><td>27</td><td>none</td><td>stopped</td><td>–</td><td>nothing</td></tr></tbody></table>
+<h3>Where the odds can come from</h3>
+<p>The top bar has a menu of odds. The numbers are: % that succeed, % of those that break out, % of failures with no customer. YC is Y Combinator, a US programme for new companies whose results are public.</p>
+<table><thead><tr><th>Source</th><th>Succeed</th><th>Break out</th><th>No customer</th></tr></thead><tbody><tr><td>Y Combinator Winter 2019: the 50 B2B companies</td><td>52%</td><td>35%</td><td>58%</td></tr>
+<tr><td>Y Combinator 2018–2019: all 645 companies</td><td>52%</td><td>41%</td><td>50%</td></tr>
+<tr><td>Y Combinator 2014–2017: all 831 companies</td><td>52%</td><td>47%</td><td>59%</td></tr>
+<tr><td>Y Combinator 2014–2021: the 240 based in Europe</td><td>58%</td><td>37%</td><td>40%</td></tr>
+<tr><td>The Factory's own estimate (in use)</td><td>40%</td><td>30%</td><td>45%</td></tr></tbody></table>
+<h2>11. How the simulator works</h2>
+<ul><li><strong>Companies.</strong> Each new company draws one of the four kinds from the odds. Luck then makes it bigger or smaller, and earlier or later. Its customers, price and costs follow from its kind, month by month.</li>
+<li><strong>The Factory's books.</strong> Every month adds up the team, the fixed costs and the companies' costs, against what the companies bring in. Companies below the bar at the review are stopped. Companies above the spin-off level leave, and the Factory keeps a stake.</li>
+<li><strong>Many futures.</strong> The same plan is played 500 times with new luck. The odds themselves are drawn around the estimate, because nobody knows them exactly. Headline numbers are the typical future and the range eight in ten fall inside.</li>
+<li><strong>Values.</strong> A company is worth a set number of times its yearly revenue. A stake is paper until the company is sold. The investors' multiple is cash paid out plus their share of the Factory's cash and stakes, divided by the money they put in.</li>
+<li><strong>Same luck every time.</strong> Future number 7 has the same luck on every run and on every computer. Two people with the same plan see the same figures.</li>
+<li><strong>How many futures.</strong> The top bar offers 500 (quick) or 2,500 (steadier). The tests in section 7 use 200 each.</li></ul>
+<h3>Left out on purpose</h3>
+<ul><li>Selling shares in the Factory to new owners</li>
+<li>Investors putting more money into the spin-offs when those raise</li>
+<li>Costs of selling a company</li>
+<li>A discount for stakes that are hard to sell</li>
+<li>Inflation</li>
+<li>Currency changes</li>
+<li>Tax</li></ul>
+<p>Each of these would move the numbers. Most would make the paper value smaller.</p>
+<h2>12. The eleven pages, card by card</h2>
+<p>Parts that stay on every page: the left menu, the top bar (which plan, which odds, how many futures, "Words explained", Undo, Save file), the five headline numbers, and a timeline at the bottom that picks one month of the example future. A click on a headline number, or on an "All futures" or "Example future" tag, opens an explanation.</p>
+<h3>Overview</h3>
+<p><em>Does this plan survive and pay back, and what decides that?</em></p>
+<ul><li><strong>The answer for this plan.</strong> The verdict in words, the pass marks with pass or fail, cash beside paper for investors, and a short "How to read this".</li>
+<li><strong>How the futures end for investors.</strong> Bars. Across the bottom: how many times their money investors end with. Up the side: the share of futures. Red bars are futures that lose money. A switch shows cash plus paper, or cash only. Cash only looks much worse.</li>
+<li><strong>Factory cash.</strong> A line and a grey band. The black line is the bank balance in the example future. The grey band is where eight futures in ten sit that month. The band has a tooth each year because owners are paid once a year, in the last month of the plan year. The dashed line is the pass mark.</li>
+<li><strong>Money in and money out.</strong> By calendar year in the example future. Black line: costs. Blue line: income from companies. Green bars: cash from selling companies. The gap between the lines is paid from the money raised.</li>
+<li><strong>What investors hold.</strong> An area graph in the example future. Pale area: paper value. Dark area: cash received. Dashed line: the money put in.</li>
+<li><strong>What decides the result.</strong> Bars showing how far the result moves when one assumption is set low or high. Section 7 has the full table.</li>
+<li><strong>Change the plan.</strong> The input boxes that move the result most: money raised, new companies, the stop rules, what a company is worth, and the pass marks.</li>
+<li><strong>Needs attention.</strong> Dated warnings from the example future, such as the month the seats run out, each with a link to the page where it is set.</li></ul>
+<h3>Cash &amp; runway</h3>
+<p><em>When is cash lowest, and what is the money spent on?</em></p>
+<ul><li><strong>In (month), month n.</strong> Six figures for the month picked on the timeline: cash, that month's result, runway, income, costs, and the lowest cash before stake sales for the whole forecast.</li>
+<li><strong>Factory cash.</strong> The same line as on the Overview, with every raise, forced stake sale, company sale and payout numbered and listed below it.</li>
+<li><strong>Monthly costs and income.</strong> Costs stacked by type each month against income, in the example future.</li>
+<li><strong>Where the money went.</strong> Everything in and out over the whole plan, down to the cash left at the end.</li>
+<li><strong>What it takes to cover costs.</strong> A calculator. How many companies must run at once to pay for the Factory if each earns the amount typed in. The box is not part of the plan.</li>
+<li><strong>Inputs on this page.</strong> Money raised, fixed costs, how profit is shared, what happens when cash runs short, the start date and length of the forecast.</li>
+<li><strong>Month by month.</strong> A table of every cost and income line for all months.</li></ul>
+<h3>Companies</h3>
+<p><em>How many start, how far they get, and what one costs.</em></p>
+<ul><li><strong>This month.</strong> How many companies are inside, without a customer, losing money, making money and stopped, in the month on the timeline.</li>
+<li><strong>How far companies get.</strong> A funnel in the example future: started, got a customer, passed the review, spun off, sold.</li>
+<li><strong>What a company costs until it pays for itself.</strong> Four small graphs, one per kind of company, of its monthly result over three years. Below the line the Factory pays.</li>
+<li><strong>Year by year.</strong> For each starting year: how many started, were stopped, are still inside, left and were sold.</li>
+<li><strong>All companies.</strong> One row per company in the example future, with a bar for its life. A click opens the company, where its own plan can be typed in. Typing fixes that company in every future.</li>
+<li><strong>Inputs on this page.</strong> How many companies, what one costs, the odds, prices and growth, and the stop rules.</li></ul>
+<h3>Team &amp; seats</h3>
+<p><em>Can the team and the office carry the companies?</em></p>
+<ul><li><strong>In (month), month n.</strong> People, seats free and team load for the month on the timeline.</li>
+<li><strong>Founders and hires against the seats.</strong> People working in the companies each month against the seats. Above the line the Factory pays extra for each person.</li>
+<li><strong>People cost.</strong> Salaries and overhead for the month on the timeline.</li>
+<li><strong>Can the team look after the companies?.</strong> Whether partners and operators can cover the companies inside. "No" means the simulator hires operators, if that is switched on.</li>
+<li><strong>Inputs on this page.</strong> Partners, staff, overhead, seats and how many companies one person looks after.</li></ul>
+<h3>Holdings</h3>
+<p><em>What the Factory owns, and what it is worth on paper.</em></p>
+<ul><li><strong>What the stakes are worth over time.</strong> Stake value by kind of company in the example future, against the money raised and the cash in the bank.</li>
+<li><strong>Where the value sits.</strong> Each company's share of the total stake value at the end, largest first. It shows how much rests on a few companies.</li>
+<li><strong>If companies sell for less, or more.</strong> Stake value at the end with the assumed prices halved, as set, and one and a half times as set.</li>
+<li><strong>All holdings.</strong> Every company the Factory has a stake in, with the stake and its paper value.</li></ul>
+<h3>Investors</h3>
+<p><em>What investors put in, get back in cash, and hold on paper.</em></p>
+<ul><li><strong>After n years.</strong> Money in, cash back and what is still on paper, typical and range, across all futures.</li>
+<li><strong>How the futures end for investors.</strong> The same bars as on the Overview.</li>
+<li><strong>Chances after n years.</strong> The share of futures that reach each mark, such as money back or twice the money.</li>
+<li><strong>What investors have, year by year.</strong> Cash back and paper each year in the example future, against the money put in.</li>
+<li><strong>The multiple, year by year.</strong> Typical future as a dot and the range eight in ten fall in, for each year.</li>
+<li><strong>What must be true.</strong> How much the companies must be worth at the end for investors to get their money back on paper, in the example future.</li>
+<li><strong>Paid and owed to investors.</strong> Their share of what has been paid out, and of what the Factory owes its owners but has not paid.</li>
+<li><strong>Not counted.</strong> What the simulator leaves out, and which way each would move the investors' result.</li>
+<li><strong>Inputs on this page.</strong> The investors' share, payouts, the spin-off level and stake, growth and sale after a spin-off, more money later, and the forced-sale price.</li></ul>
+<h3>Founders</h3>
+<p><em>What a founder ends with, against taking a job.</em></p>
+<ul><li><strong>Founders after n years.</strong> Typical founder outcome across all futures.</li>
+<li><strong>How it ends for founders.</strong> Every founder in the example future, grouped by how their company ends.</li>
+<li><strong>Ahead of a job, or behind.</strong> What each founder ends with less what a job would have paid, by outcome.</li>
+<li><strong>What founders get, on average.</strong> A table per outcome: salary, profit share and stake.</li>
+<li><strong>The deal.</strong> What a founder gets, and where each part is set.</li></ul>
+<h3>Risk &amp; sensitivity</h3>
+<p><em>How bad can it get, and what moves it?</em></p>
+<ul><li><strong>Across all futures.</strong> How often the money runs out and when, the lowest cash in a bad future, how often new companies are paused and stakes sold.</li>
+<li><strong>Which assumptions matter most.</strong> The full version of "What decides the result", with every tested assumption.</li>
+<li><strong>If one thing changes.</strong> Named cases run on the example future, such as "30% fewer customers".</li>
+<li><strong>Money raised against the odds.</strong> The table in section 7, with the smallest raise that meets the pass mark.</li>
+<li><strong>Break points.</strong> Not built yet.</li>
+<li><strong>Why futures fail.</strong> Futures that run out against futures that last, and what differs between them.</li></ul>
+<h3>Compare</h3>
+<p><em>Two plans side by side.</em></p>
+<ul><li><strong>Plans.</strong> Pick the plan to measure against and the plan to measure. A saved plan file can be opened as a third.</li>
+<li><strong>The five numbers that decide it.</strong> The headline numbers for each plan, and the change in words.</li>
+<li><strong>What differs.</strong> Only the inputs that are not the same.</li>
+<li><strong>How the futures end for investors.</strong> The bar graph for each plan on the same scale.</li>
+<li><strong>Factory cash.</strong> The bank balance in each plan's example future.</li></ul>
+<h3>Tracking, sample data</h3>
+<p><em>What the companies have done against the plan. Nothing has started yet, so every figure on this page is made up to show how it will look.</em></p>
+<ul><li><strong>Checkpoints, by the year companies started.</strong> Each checkpoint with the plan, what happened, and whether that year's companies are on track.</li>
+<li><strong>Companies against plan.</strong> Customers planned and actual for each company, with a button to update its plan from what happened.</li>
+<li><strong>The forecast, as planned and as updated.</strong> The five numbers on the original plan and on the plan fitted to what the companies have done.</li>
+<li><strong>The Factory's own odds.</strong> Odds counted from its own companies, beside the estimate in use.</li>
+<li><strong>Decisions.</strong> Each stop, spin-off and plan update with its date and reason.</li></ul>
+<h3>Assumptions &amp; method</h3>
+<p><em>Every input, where it comes from, and how the sums are done.</em></p>
+<ul><li><strong>Every input.</strong> Each input with its value, whether the partners decide or assume it, where it is set, its source, and the range tested.</li>
+<li><strong>Profile curves.</strong> The customers a company of each kind wins in its first three years.</li>
+<li><strong>How it is worked out.</strong> The method in four steps, as in section 11.</li>
+<li><strong>Checks.</strong> Tests that the books balance in the example future, each with its two figures.</li>
+<li><strong>Not in the model.</strong> The list in section 11.</li></ul>
+<h2>13. Questions people ask</h2>
+<p><strong>Is this a forecast?</strong></p>
+<p>No. It is a way to see how wide the outcomes are if the partners' own assumptions hold. Nothing in it has been measured. If the assumptions are wrong, so are the results.</p>
+<p><strong>Should we back the plan as it opens?</strong></p>
+<p>By its own pass marks, no. It fails two of three. Section 6 shows what would change that: more money, fewer companies a year, or both. The decision is the partners'.</p>
+<p><strong>How much money does the plan need?</strong></p>
+<p>About 116 MSEK instead of 100 MSEK to bring running out down to 10%, as a rough figure from 200 futures. Clearing the pass mark on lowest cash as well needs more. See section 7.</p>
+<p><strong>Why does "Lowest cash" say short when the bank graph never goes below zero?</strong></p>
+<p>They are two different things. The bank graph shows what really sits in the account after stakes have been sold to cover a gap, so it stops at zero. "Lowest cash, before stake sales" shows how far below zero cash would have gone without those sales.</p>
+<p><strong>What does "Stakes sold to cover a shortfall" mean?</strong></p>
+<p>A forced sale. The bank cannot pay that month's bills, so the Factory sells part of what it owns in companies that have left, at 50% of its value. It keeps the Factory alive and gives away part of the future return.</p>
+<p><strong>What is the grey area on the "Factory cash" graph?</strong></p>
+<p>The range of cash across eight futures in ten for each month. Its bottom edge is a bad future and its top edge a good one. It has one tooth a year because owners are paid once a year.</p>
+<p><strong>Why does one card say 17% and the top of the page 18%?</strong></p>
+<p>The top of the page uses 500 futures. The card "What decides the result" uses 200, to keep it quick. A point or two between them is chance.</p>
+<p><strong>Why "Never" for "Factory covers its costs"?</strong></p>
+<p>In 50% of futures the Factory's income from its companies never covers its costs within the 12 years. When that is half or more, the honest typical answer is never.</p>
+<p><strong>What is the difference between cash and paper?</strong></p>
+<p>Cash has been paid to investors. Paper is a price the simulator puts on companies nobody has bought, worked out as a number of times their yearly revenue. Paper turns into cash only when a company is sold.</p>
+<p><strong>How often is a company sold?</strong></p>
+<p>The plan assumes 5% of spun-off companies are sold each year and 1.5% shut down. In the example future 3 of 166 started companies were sold within the 12 years.</p>
+<p><strong>Why do some companies never start?</strong></p>
+<p>When cash covers fewer than 9 months of losses, the Factory stops starting new ones until it does again. In the typical future 36 of 240 never start.</p>
+<p><strong>Who set the pass marks?</strong></p>
+<p>Nobody has marked them as agreed. They are the simulator's starting values, and the partners can change them on the Overview.</p>
+<p><strong>Why does the example future differ from the typical figures?</strong></p>
+<p>The example is one real play, picked to be close to typical on cash back. No single future is typical on everything. Cards tagged "Example future" show it. Cards tagged "All futures" count all of them.</p>
+<p><strong>Can I trust the sums?</strong></p>
+<p>Three reviewers redid the sums by hand from the screen and they came out right. The same inputs give the same figures every time. What cannot be checked from the screen is whether the assumptions are right.</p>
+<p><strong>What would make the result much worse?</strong></p>
+<p>Fewer companies succeeding (see section 6), slower growth of the best companies (the top row in section 7), and having no buyer when stakes must be sold.</p>
+<p><strong>I changed a number and want my agent to see it. How?</strong></p>
+<p>Press "Save file" in the top bar and give the agent the file, or read it the five numbers at the top of the page. This text only knows the plan the simulator opens with.</p>
+<h2>14. About this text</h2>
+<ul><li>Written on 2026-12-10 by <code>data/build_agents.js</code>, which runs the simulator's engine with the same luck the pages use.</li>
+<li>Figures marked typical or "% of futures" use 500 futures unless they say 200.</li>
+<li>The same text is at <code>for-agents.md</code> (plain text), <code>for-agents.html</code> (a web page) and inside <code>index.html</code> for readers that do not run scripts.</li>
+<li>If the pages and this text disagree, the pages are right and this text is out of date.</li></ul>
+</div>
+<!-- for-agents:end -->
 </body>
 </html>

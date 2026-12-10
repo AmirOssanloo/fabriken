@@ -2,7 +2,7 @@
 import { state, F, update } from '../store.js';
 import { timeChart, COLORS as C } from '../charts.js';
 import { msek, sek, cal, mult, esc, group } from '../format.js';
-import { card, cardHead, field, tag, segmented, legend, icon, registerCsv, injectCss } from '../ui.js';
+import { card, cardHead, field, tag, segmented, legend, icon, registerCsv, injectCss, exHead } from '../ui.js';
 import { TIPS } from '../tips.js';
 import { PROFILE, monthCard, changedLine, isChanged, baseName, loading, emptyState } from './common.js';
 
@@ -88,10 +88,10 @@ function stakeCard(W) {
     layers: [{ type: 'area', values: wk, color: PROFILE.weak.color }, { type: 'area', values: av, base: wk, color: '#7fb5f1' }, { type: 'area', values: st, base: wa, color: C.blue },
       { type: 'line', values: cash, color: C.ink, width: 1.4 }, { type: 'step', values: raised, color: C.mid, dash: '3 3', width: 1.2 }],
     labels: end > 0 ? [{ x: h, y: end, dy: -8, text: msek(end, 0), anchor: 'end' }] : [],
-    shade: gone ? { from: gone, label: `Wound up in ${cal(S, gone)}` } : null,
+    shade: gone ? { from: gone, label: `Closed in ${cal(S, gone)}` } : null,
     hover: m => { const r = V.months[m - 1]; return `<div class="tt-title">${cal(S, m)}, month ${m}</div><div>Stake value ${msek(r.stake)}</div><div class="tt-muted">Breakouts ${msek(st[m - 1])}, steady ${msek(av[m - 1])}, weak ${msek(wk[m - 1])}</div><div class="tt-muted">Cash ${msek(cash[m - 1])}, money raised ${msek(raised[m - 1])}</div>`; },
   });
-  return card(cardHead('What the stakes are worth over time', 'The Factory’s stakes by profile, in the example future, against the money raised and the cash in the bank.', { tip: TIPS.stake }) + chart +
+  return card(exHead('What the stakes are worth over time', 'The Factory’s stakes by profile, in the example future, against the money raised and the cash in the bank.', { tip: TIPS.stake }) + chart +
     legend([{ label: 'Breakouts', color: C.blue }, { label: 'Steady', color: '#7fb5f1' }, { label: 'Weak', color: PROFILE.weak.color }, { label: 'Cash', color: C.ink, kind: 'ln' }, { label: 'Money raised', color: C.mid, kind: 'dash' }]) +
     `<p class="t-caption subtle">Paper value, not cash. A stake turns into cash only when a company is sold.</p>`, { csv: 'hd-stake' });
 }
@@ -104,8 +104,8 @@ registerCsv('hd-stake', () => {
 // ---------- concentration
 function concCard() {
   const rows = held(H()), tot = rows.reduce((s, r) => s + r.stake, 0);
-  const head = cardHead('Where the value sits', 'Each company’s share of the stake value at the end, largest first.', { tip: TIPS.concentration });
-  if (!tot) return card(head + emptyState('No stake value at the end', state.ex.R.summary.woundUpAt ? `The Factory is wound up in ${cal(state.S, state.ex.R.summary.woundUpAt)} in the example future and its stakes are sold.` : 'The Factory holds nothing of value at the end of the example future.'), { csv: 'hd-conc' });
+  const head = exHead('Where the value sits', 'Each company’s share of the stake value at the end, largest first.', { tip: TIPS.concentration });
+  if (!tot) return card(head + emptyState('No stake value at the end', state.ex.R.summary.woundUpAt ? `The Factory is closed in ${cal(state.S, state.ex.R.summary.woundUpAt)} in the example future and its stakes are sold.` : 'The Factory holds nothing of value at the end of the example future.'), { csv: 'hd-conc' });
   const top = rows.slice(0, 10), rest = rows.slice(10), max = top[0].stake;
   let run = 0;
   const line = top.map(r => { run += r.stake; return `<div class="cr"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span class="bar"><span style="width:${(r.stake / max * 100).toFixed(1)}%"></span></span><span class="num" style="text-align:right">${(r.stake / tot * 100).toFixed(1)}%</span><span class="t-caption subtle num" style="text-align:right">${Math.round(run / tot * 100)}% so far</span></div>`; }).join('');
@@ -125,7 +125,7 @@ function multCard() {
   const { S } = state, res = scaled();
   const names = ['Lower', 'As set', 'Higher'];
   const xs = r => `Breakouts, steady and weak at ${['strong', 'average', 'weak'].map(p => mult(r.mm[p], 1)).join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
-  return card(cardHead('If companies sell for less, or more', 'Stake value at the end with lower or higher multiples than the ones in the example future.', { tip: TIPS.multiples }) +
+  return card(exHead('If companies sell for less, or more', 'Stake value at the end with lower or higher multiples than the ones in the example future.', { tip: TIPS.multiples }) +
     `<div class="hd-mult">${res.map((r, i) => `<div class="opt${r.f === 1 ? ' on' : ''}"><div class="t"><span class="t-small-strong">${names[i]}${r.f !== 1 ? `, ${r.f === 0.5 ? 'half' : 'one and a half times'}` : ''}</span><span class="t-caption muted">${xs(r)}</span></div><span class="t-small-strong num">${msek(r.stake, 0)}</span></div>`).join('')}</div>
     <p class="t-caption subtle">The multiples are a belief. The example future draws them around the ones set in Company value on the <a class="link plain" href="#/overview">Overview</a>, now ${['strong', 'average', 'weak'].map(p => mult(F.multipleOf(S, p), 0)).join(', ')}.</p>`,
   { csv: 'hd-mult' });
@@ -138,8 +138,8 @@ function tableCard() {
   const rows = held(m), pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), pg = Math.min(pages - 1, Math.max(0, +view.hdPage || 0));
   const shown = rows.slice(pg * PAGE_SIZE, (pg + 1) * PAGE_SIZE);
   const sum = k => rows.reduce((s, r) => s + r[k], 0);
-  const head = cardHead('All holdings', `Every company the Factory has a stake in at the end${when === 'end' ? ',' : ' of'} ${cal(S, m)}, largest first.`, { extra: segmented('hdAt', [['end', 'At the end'], ['month', 'This month']], when) });
-  if (!rows.length) return card(head + emptyState('No holdings', state.ex.R.summary.woundUpAt && m >= state.ex.R.summary.woundUpAt ? `The Factory is wound up in ${cal(S, state.ex.R.summary.woundUpAt)} in the example future and holds nothing after that.` : `The Factory holds no stake with value in ${cal(S, m)} in the example future.`), { csv: 'hd-table' });
+  const head = exHead('All holdings', `Every company the Factory has a stake in at the end${when === 'end' ? ',' : ' of'} ${cal(S, m)}, largest first.`, { extra: segmented('hdAt', [['end', 'At the end'], ['month', 'This month']], when) });
+  if (!rows.length) return card(head + emptyState('No holdings', state.ex.R.summary.woundUpAt && m >= state.ex.R.summary.woundUpAt ? `The Factory is closed in ${cal(S, state.ex.R.summary.woundUpAt)} in the example future and holds nothing after that.` : `The Factory holds no stake with value in ${cal(S, m)} in the example future.`), { csv: 'hd-table' });
   const pager = pages > 1 ? `<span class="t-caption muted">${pg * PAGE_SIZE + 1}–${Math.min(rows.length, (pg + 1) * PAGE_SIZE)} of ${rows.length}</span>
     <button class="icon-btn sm outline" data-action="hd-page" data-p="${pg - 1}" aria-label="Previous page" ${pg === 0 ? 'disabled' : ''}>${icon('chevron-right', 's14 hd-flip')}</button>
     <button class="icon-btn sm outline" data-action="hd-page" data-p="${pg + 1}" aria-label="Next page" ${pg >= pages - 1 ? 'disabled' : ''}>${icon('chevron-right', 's14')}</button>` : '';

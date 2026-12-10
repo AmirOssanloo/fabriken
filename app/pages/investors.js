@@ -2,9 +2,9 @@
 import { state, F } from '../store.js';
 import { timeChart, barChart, charts, COLORS as C } from '../charts.js';
 import { msek, msekN, cal, calYear, mult, pct, esc, niceTicks } from '../format.js';
-import { card, cardHead, field, tag, segmented, legend, registerCsv, injectCss } from '../ui.js';
+import { card, cardHead, field, tag, segmented, legend, registerCsv, injectCss, scopeTag } from '../ui.js';
 import { TIPS } from '../tips.js';
-import { invHoldChart, invHoldLegend, changedLine, isChanged, updating, loading } from './common.js';
+import { invHoldChart, invHoldLegend, changedLine, isChanged, updating, loading, baseName } from './common.js';
 
 const BROWN = '#a0410d';
 const LOCAL_TIPS = {
@@ -15,7 +15,7 @@ const LOCAL_TIPS = {
   paidOwed: 'Paid is investors’ share of every payout so far. Owed is their share of profit share and sale money the Factory has earned for its owners but not paid yet, because it keeps its reserve first. Example future.',
   table: 'Investors at the end of each plan year in the example future. Paper value is their share of the stakes and of the cash in the bank.',
 };
-const badge = (all) => `<span class="badge ${all ? 'info' : ''}">${all ? 'All futures' : 'Example future'}</span>`;
+const badge = scopeTag;
 
 injectCss('investors', `
 .inv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -89,7 +89,7 @@ function header() {
   const raisedMid = fut.raised ? fut.raised[1] : 0, ownEnd = fut.own ? fut.own[1] : own;
   const desc = `Investors put in ${msek(capital, 0)}. The typical future pays back ${msek(inv.back[1], 0)} in cash and leaves them ${shareWord(ownEnd)} of the Factory, worth ${msek(inv.paper[1], 0)} on paper but not sold.`;
   const tiles = [
-    tile('Money in', msek(capital, 0), '', capTxt + (RZ.on ? `. Follow-on rounds add ${msek(raisedMid, 0)} more in the typical future` : '')),
+    tile('Money in', msek(capital, 0), '', capTxt + (RZ.on ? `. Later raises add ${msek(raisedMid, 0)} more in the typical future` : '')),
     tile('Cash back', msek(inv.back[1], 0), 'typical', `${mult(inv.dpi[1])} the money in. 8 in 10 between ${mRange(inv.back)}`),
     tile('Still on paper', msek(inv.paper[1], 0), 'typical', `Not sold. 8 in 10 between ${mRange(inv.paper)}`),
     tile('Cash and paper together', mult(inv.tvpi[1]), 'typical', `8 in 10 between ${mult(inv.tvpi[0])} and ${mult(inv.tvpi[2])}`),
@@ -133,7 +133,7 @@ function chancesCard() {
   const r = (l, p) => `<div class="r"><span>${l}</span><b>${pct(p)}</b></div>`;
   const wound = fut.pWoundUp;
   const note = (wound > 0.005 ? `In the ${pct(wound)} of futures where the Factory runs out of money, it is wound up. Investors get their share of what is left, and the paper is worth nothing after that. ` : '') +
-    (RZ.on ? `This plan raises new money when cash runs low, so their ${pct(own)} is diluted, to ${pct(fut.own[1])} in the typical future.` : `This plan raises no new money, so their share stays ${pct(own)}.`);
+    (RZ.on ? `This plan raises new money when cash runs low, so their ${pct(own)} shrinks, to ${pct(fut.own[1])} in the typical future.` : `This plan raises no new money, so their share stays ${pct(own)}.`);
   return card(head + `<div class="inv-chances"><h4>Cash and paper together</h4>${r('Money back, 1× or more', t[1])}${r('2× or more', t[2])}${r('3× or more', t[3])}${r('5× or more', t[5])}
     <h4 style="margin-top:14px">Cash only</h4>${r('Any cash back', d.any)}${r('Half back, 0.5× or more', d.half)}${r('Money back, 1× or more', d[1])}</div>
     <p class="inv-note" style="margin-top:auto">${note}</p>`, { csv: 'inv-chances', updating: updating() });
@@ -147,7 +147,9 @@ registerCsv('inv-chances', () => {
 function yearsCard(W) {
   const { ex, view } = state, S = ex.S, I = ex.I, mode = view.invHold || 'year';
   const own = I.own;
-  const head = cardHead('What investors have, year by year', `Their cash back and their ${theirShare(own)} of the Factory on paper, in the example future, against the money they put in.`, { tip: mode === 'year' ? LOCAL_TIPS.years : TIPS.invHold, extra: badge(false) });
+  // new raises shrink the first investors' share, so "a third" is only right when it stays a third
+  const shareTxt = I.end && Math.abs(I.end.own - own) > 0.004 ? `share (${pct(own)} at the start, ${pct(I.end.own)} at the end)` : theirShare(own);
+  const head = cardHead('What investors have, year by year', `Their cash back and their ${shareTxt} of the Factory on paper, in the example future, against the money they put in.`, { tip: mode === 'year' ? LOCAL_TIPS.years : TIPS.invHold, extra: badge(false) });
   const seg = `<div>${segmented('invHold', [['year', 'By year'], ['month', 'By month']], mode)}</div>`;
   let body;
   if (mode === 'month') body = invHoldChart({ id: 'inv-hold', w: W.full, h: 260 }) + invHoldLegend();
@@ -173,7 +175,7 @@ function yearsCard(W) {
       : `In this future investors do not get their money back, even on paper. By ${cal(S, ex.R.H)} ${msek(end.cashBack)} has come back as cash, ${mult(end.dpi)}.`;
   const mx = ['strong', 'average', 'weak'].map(k => +F.multipleOf(state.S, k).toFixed(1) + '×');
   const X = F.exitOf(state.S);
-  const note2 = `Paper value is investors’ ${theirShare(own)} of the Factory’s stakes and cash. Stakes are valued at ${mx[0]}, ${mx[1]} or ${mx[2]} yearly revenue by profile, set in Company value on the Overview. They become cash only when a company is sold, a ${X.rate}% chance each year.`;
+  const note2 = `Paper value is investors’ ${shareTxt} of the Factory’s stakes and cash. Stakes are valued at ${mx[0]}, ${mx[1]} or ${mx[2]} yearly revenue by profile, set in Company value on the Overview. They become cash only when a company is sold, a ${X.rate}% chance each year.`;
   return card(head + seg + body + `<p class="inv-note">${passTxt}</p><p class="inv-note">${note2}</p>`, { csv: mode === 'month' ? 'invhold' : 'inv-years' });
 }
 registerCsv('inv-years', () => [['Year to', 'Money put in so far (SEK)', 'Cash back so far', 'Stakes on paper', 'Factory cash on paper', 'Total multiple'],
@@ -237,7 +239,7 @@ function mustCard() {
   const head = cardHead('What must be true', 'For investors to get their money back on paper at the end, in the example future.', { tip: LOCAL_TIPS.mustBeTrue, extra: badge(false) });
   const g = mustFigures();
   const cashLine = fut ? `<p class="t-small">On cash alone, investors get all their money back in ${pct(fut.inv.pDpi[1])} of futures.</p>` : '';
-  if (g.gone) return card(head + `<p class="t-small">In this future the Factory is wound up in ${cal(S, g.gone)}, so nothing is left on paper at the end. Investors end with what was paid out.</p>` + cashLine, { csv: 'inv-must' });
+  if (g.gone) return card(head + `<p class="t-small">In this future the Factory is closed in ${cal(S, g.gone)}, so nothing is left on paper at the end. Investors end with what was paid out.</p>` + cashLine, { csv: 'inv-must' });
   if (g.still <= 0) return card(head + `<div class="inv-must"><div class="big"><b>${mult(ex.I.end.dpi)}</b><span class="t-small muted">in cash</span></div></div><p class="t-small">In this future cash alone already pays investors back, so the stakes do not need to be worth anything.</p>` + cashLine, { csv: 'inv-must' });
   const covered = g.left <= 0, times = covered ? 0 : g.arr / g.revNeeded;
   const reach = covered ? `In this future their share of the Factory’s cash at the end already covers the ${msek(g.still)} still to get back, so the stakes need not be worth anything. The companies the Factory holds reach ${msek(g.arr, 0)} in yearly revenue.`
@@ -269,7 +271,7 @@ function paidCard(W) {
     hover: m => `<div class="tt-title">${cal(S, m)}</div><div>Paid so far ${msek(paid[m - 1])}</div><div>Owed, not paid yet ${msek(owed[m - 1])}</div><div class="tt-muted">Click to move the timeline here</div>` });
   const P = F.investorsOf(S), owedAll = gone ? 0 : R.months[H - 1].owed, cashEnd = R.months[H - 1].cash;
   const note = `The Factory pays once a year and keeps ${P.reserve} months of costs in the bank first, so what investors have earned piles up. ` +
-    (gone ? `The Factory is wound up in ${cal(S, gone)}, and what was owed is settled from what is left.` :
+    (gone ? `The Factory is closed in ${cal(S, gone)}, and what was owed is settled from what is left.` :
       `The ${msekN(owed[H - 1])} owed is already inside the paper value, not on top of it. At the end the Factory owes its owners ${msek(owedAll)} and has ${msek(cashEnd, 0)} in the bank${owedAll > cashEnd ? ', so it could not pay it all today' : ''}.`);
   return card(cardHead('Paid and owed to investors', 'Investors’ share of the money the Factory has paid out, and of what it owes but has not paid yet.', { tip: LOCAL_TIPS.paidOwed, extra: badge(false) }) +
     chart + legend([{ label: 'Paid so far', color: C.teal, kind: 'ln' }, { label: 'Owed, not paid yet', color: BROWN, kind: 'ln' }]) + `<p class="inv-note">${note}</p>`, { csv: 'inv-paid' });
@@ -281,7 +283,7 @@ registerCsv('inv-paid', () => {
 
 function notCounted() {
   const items = ['Tax, which lowers it', 'Costs of selling a company, which lower it', 'A discount for stakes that are hard to sell, which lowers the paper value', 'Inflation, which makes later kronor worth less',
-    'Investors selling their share of the Factory, which would turn paper into cash', 'Investors putting money into the spin-offs’ own funding rounds'];
+    'Investors selling their share of the Factory, which would turn paper into cash', 'Investors putting more money into the spin-offs when those raise'];
   return card(cardHead('Not counted', 'Left out of the model, and which way each would move what investors get.', { menu: false }) + `<ul class="inv-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`);
 }
 
@@ -307,34 +309,34 @@ function inputs() {
   const raise = section('The raise', 'lever', 'The price investors pay. Their share follows from it and the money planned.',
     `<div class="sentence"><span>The Factory is valued at</span>${field('investors.preMoney', { value: I.preMoney, scale: 1e6, min: 0, max: 100000, w: 'w88', unit: 'MSEK', label: 'Valuation before the money, MSEK' })}<span>before the money</span></div>
     <p class="note">${I.preMoney > 0 ? `So ${msek(capital, 0)} buys investors ${pct(own, 1)} of the Factory.` : `At 0 investors own a fixed ${pct(own, 1)} whatever is raised.`} The money raised is set on the Overview.</p>
-    ${changedLine(['investors.preMoney'], `The baseline values the Factory at ${msek(bI.preMoney, 0)}.`)}`, isChanged(['investors.preMoney']));
+    ${changedLine(['investors.preMoney'], `The ${baseName()} values the Factory at ${msek(bI.preMoney, 0)}.`)}`, isChanged(['investors.preMoney']));
   const payouts = section('Paying out', 'lever', 'What the owners get, and when money actually reaches them.',
-    `<div class="sentence"><span>Owners get</span>${field('investors.distPct', { value: I.distPct, min: 0, max: 100, w: 'w88', unit: 'kronor', label: 'Kronor of every 100 of product profit' })}<span>of every 100 kronor of product profit</span></div>
+    `<div class="sentence"><span>Owners get</span>${field('investors.distPct', { value: I.distPct, min: 0, max: 100, w: 'w88', unit: 'kronor', label: 'Kronor of every 100 of company profit' })}<span>of every 100 kronor of company profit</span></div>
     <div class="sentence"><span>and</span>${field('exit.payout', { value: X.payout, min: 0, max: 100, w: 'w72', unit: '%', label: 'Share of sale money paid out, %' })}<span>of the money from selling a stake</span></div>
     <div class="sentence"><span>Paid once a year, after keeping</span>${field('investors.reserve', { value: I.reserve, min: 0, max: 60, w: 'w88', unit: 'months', label: 'Months of costs kept in the bank' })}<span>of costs in the bank</span></div>
     <p class="note">What cannot be paid yet is owed and paid later. Owners get at most the Factory’s ${S.factoryShare}% share of profit.</p>
-    ${changedLine(['investors.distPct', 'investors.reserve', 'exit.payout'], `The baseline pays ${bI.distPct} of every 100 kronor and ${bX.payout}% of sale money, after ${bI.reserve} months of costs.`, { action: 'inv-reset', extra: 'data-paths="investors.distPct,investors.reserve,exit.payout"' })}`,
+    ${changedLine(['investors.distPct', 'investors.reserve', 'exit.payout'], `The ${baseName()} pays ${bI.distPct} of every 100 kronor and ${bX.payout}% of sale money, after ${bI.reserve} months of costs.`, { action: 'inv-reset', extra: 'data-paths="investors.distPct,investors.reserve,exit.payout"' })}`,
     isChanged(['investors.distPct', 'investors.reserve', 'exit.payout']));
   const spin = section('Spin-off', 'lever', 'When a company leaves the Factory, and how much of it the Factory keeps.',
     `<div class="sentence"><span>A company spins off when its revenue reaches</span>${field('spin.mrr', { value: SP.mrr, min: 0, max: 100e6, int: true, w: 'w120', unit: 'SEK', label: 'Spin-off revenue, SEK a month' })}<span>a month</span></div>
     <div class="sentence"><span>The Factory keeps</span>${field('spin.own', { value: SP.own, min: 0, max: 100, w: 'w72', unit: '%', label: 'Factory share at spin-off, %' })}<span>of it, the founders the rest</span></div>
-    ${changedLine(['spin.mrr', 'spin.own'], `The baseline spins off at ${msek(bSP.mrr, 2)} a month and keeps ${bSP.own}%.`, { action: 'inv-reset', extra: 'data-paths="spin.mrr,spin.own"' })}`, isChanged(['spin.mrr', 'spin.own']));
+    ${changedLine(['spin.mrr', 'spin.own'], `The ${baseName()} spins off at ${msek(bSP.mrr, 2)} a month and keeps ${bSP.own}%.`, { action: 'inv-reset', extra: 'data-paths="spin.mrr,spin.own"' })}`, isChanged(['spin.mrr', 'spin.own']));
   const after = section('After a spin-off', 'belief', 'What happens to a company once it has left the Factory.',
-    `<div class="sentence"><span>Its first round dilutes the Factory by</span>${field('spin.dilution', { value: SP.dilution, min: 0, max: 95, w: 'w72', unit: '%', label: 'First round dilution, %' })}<span>and each later round by</span>${field('spin.later', { value: SP.later, min: 0, max: 95, w: 'w72', unit: '%', label: 'Later round dilution, %' })}</div>
+    `<div class="sentence"><span>The first time it raises money the Factory’s share shrinks by</span>${field('spin.dilution', { value: SP.dilution, min: 0, max: 95, w: 'w72', unit: '%', label: 'Shrinks at the first raise, %' })}<span>and each later time by</span>${field('spin.later', { value: SP.later, min: 0, max: 95, w: 'w72', unit: '%', label: 'Shrinks at each later raise, %' })}</div>
     <div class="sentence">${field('spin.tail10', { value: SP.tail10, min: 0, max: 99, w: 'w72', unit: '%', label: 'Spin-offs that grow 10 times, %' })}<span>of spin-offs grow to ten times their size in the Factory, at</span>${field('spin.growth', { value: SP.growth, min: 0, max: 50, w: 'w72', unit: '%', label: 'Growth a month after spin-off, %' })}<span>a month</span></div>
-    <p class="note">A new round comes each time revenue triples.</p>
-    ${changedLine(['spin.dilution', 'spin.later', 'spin.tail10', 'spin.growth'], `The baseline dilutes ${bSP.dilution}% then ${bSP.later}%, with ${bSP.tail10}% growing ten times at ${bSP.growth}% a month.`, { action: 'inv-reset', extra: 'data-paths="spin.dilution,spin.later,spin.tail10,spin.growth"' })}`,
+    <p class="note">It raises money again each time its revenue triples.</p>
+    ${changedLine(['spin.dilution', 'spin.later', 'spin.tail10', 'spin.growth'], `The ${baseName()} shrinks the stake by ${bSP.dilution}% then ${bSP.later}%, with ${bSP.tail10}% growing ten times at ${bSP.growth}% a month.`, { action: 'inv-reset', extra: 'data-paths="spin.dilution,spin.later,spin.tail10,spin.growth"' })}`,
     isChanged(['spin.dilution', 'spin.later', 'spin.tail10', 'spin.growth']));
   const sales = section('Sales', 'belief', 'How a spun-off company ends. Only a sale turns a stake into cash.',
     `<div class="sentence"><span>Each year a spun-off company has</span>${field('exit.rate', { value: X.rate, min: 0, max: 100, w: 'w72', unit: '%', label: 'Yearly chance of a sale, %' })}<span>chance of being sold and</span>${field('exit.fail', { value: X.fail, min: 0, max: 100, w: 'w72', unit: '%', label: 'Yearly chance of shutting down, %' })}<span>of shutting down</span></div>
-    ${changedLine(['exit.rate', 'exit.fail'], `The baseline uses ${bX.rate}% and ${bX.fail}%.`, { action: 'inv-reset', extra: 'data-paths="exit.rate,exit.fail"' })}`, isChanged(['exit.rate', 'exit.fail']));
-  const follow = section('Follow-on round', 'lever', 'Whether the Factory raises new money when cash runs low, or is wound up.',
+    ${changedLine(['exit.rate', 'exit.fail'], `The ${baseName()} uses ${bX.rate}% and ${bX.fail}%.`, { action: 'inv-reset', extra: 'data-paths="exit.rate,exit.fail"' })}`, isChanged(['exit.rate', 'exit.fail']));
+  const follow = section('More money later', 'lever', 'Whether the Factory raises new money when cash runs low, or is closed.',
     `<label class="inv-check"><input type="checkbox" data-path="raise.on" ${RZ.on ? 'checked' : ''}>Raise new money when cash runs low</label>
     ${RZ.on ? `<div class="sentence"><span>When cash covers less than</span>${field('raise.trigger', { value: RZ.trigger, min: 0, max: 60, int: true, w: 'w88', unit: 'months', label: 'Trigger, months of burn' })}<span>of costs, raise</span>${field('raise.months', { value: RZ.months, min: 1, max: 120, int: true, w: 'w88', unit: 'months', label: 'Months of burn raised' })}<span>more</span></div>
       <div class="sentence"><span>at</span>${field('raise.premium', { value: RZ.premium, min: 0, max: 1000, w: 'w72', unit: '%', label: 'Price as share of value, %' })}<span>of what the Factory is worth in the model</span></div>
-      <p class="note">Everyone who owned the Factory before is diluted.</p>`
-    : `<div class="sentence"><span>If the money runs out, stakes are sold for</span>${field('windUp.recover', { value: WU.recover, min: 0, max: 100, w: 'w72', unit: '%', label: 'Forced sale price, % of value' })}<span>of their value and the Factory is wound up</span></div>`}
-    ${changedLine(['raise', 'windUp.recover'], `The baseline ${bRZ.on ? 'raises new money' : `raises no new money and sells stakes at ${F.windUpOf(baseS).recover}%`}.`, { action: 'inv-reset', extra: 'data-paths="raise,windUp.recover"' })}`,
+      <p class="note">Everyone who owned the Factory before then owns a smaller share.</p>`
+    : `<div class="sentence"><span>If the money runs out, stakes are sold for</span>${field('windUp.recover', { value: WU.recover, min: 0, max: 100, w: 'w72', unit: '%', label: 'Forced sale price, % of value' })}<span>of their value and the Factory is closed</span></div>`}
+    ${changedLine(['raise', 'windUp.recover'], `The ${baseName()} ${bRZ.on ? 'raises new money' : `raises no new money and sells stakes at ${F.windUpOf(baseS).recover}%`}.`, { action: 'inv-reset', extra: 'data-paths="raise,windUp.recover"' })}`,
     isChanged(['raise', 'windUp.recover']));
   return card(cardHead('Inputs on this page', 'What investors own and how they are paid. Change one and everything updates.', { menu: false }) + `<div>${raise}${payouts}${spin}${after}${sales}${follow}</div>`);
 }

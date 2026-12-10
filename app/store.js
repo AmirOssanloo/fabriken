@@ -1,6 +1,6 @@
 // The plan, the results and the work that turns one into the other.
 //   1. futures(S, n) in a worker feeds every whole-plan card.
-//   2. The example future (the middle one by investors' multiple) runs here on the page: it takes a few milliseconds.
+//   2. The example future (the one closest to typical on cash back, see typicalK) runs here on the page: it takes a few milliseconds.
 //   3. The sensitivity ranking runs in its own worker, one half of one assumption at a time.
 // Nothing leaves the browser. The plan is kept in localStorage and saved to or opened from a file.
 
@@ -21,8 +21,14 @@ export function notify() {
 }
 
 const clone = o => JSON.parse(JSON.stringify(o));
-export const planLabel = k => (k === 'custom' ? 'Custom plan' : 'Deck plan');
-export const PLAN_NAMES = { deck: '100 MSEK: Deck', custom: '110 MSEK: Custom' };
+// The plan as it was opened, picked or saved. "Edited" means the plan differs from it, so typing a value back clears it.
+let cleanKey = '';
+const planKey = S => JSON.stringify(S, (k, v) => (k === 'calcMrr' ? undefined : v));   // an old what-if figure some stored plans carry
+function markClean() { cleanKey = planKey(state.S); state.edited = false; }
+function checkEdited() { state.edited = planKey(state.S) !== cleanKey; }
+export function markSaved(name) { state.fileName = name; markClean(); save(); notify(); }
+export const planLabel = k => (k === 'custom' ? 'Custom plan' : 'Investor presentation plan');
+export const PLAN_NAMES = { deck: '100 MSEK: investor presentation', custom: '110 MSEK: Custom' };
 
 export const state = {
   S: null,              // the plan being worked on
@@ -61,9 +67,10 @@ function load() {
     const S = raw && raw.S && upgrade(raw.S);
     if (S) {
       state.S = S;
-      state.origin = raw.origin || 'deck';
-      state.edited = !!raw.edited;
+      state.origin = raw.origin === 'custom' ? 'custom' : 'deck';
       state.fileName = raw.fileName || '';
+      cleanKey = state.fileName && raw.clean ? raw.clean : planKey(F.planOf(state.origin));
+      checkEdited();
       state.baselineKey = raw.baselineKey || 'deck';
       if (raw.baseS) state.baseS = raw.baseS;
       state.n = raw.n === 2500 ? 2500 : 500;
@@ -78,14 +85,14 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ S: state.S, origin: state.origin, edited: state.edited, fileName: state.fileName,
+      localStorage.setItem(KEY, JSON.stringify({ S: state.S, origin: state.origin, edited: state.edited, fileName: state.fileName, clean: state.fileName ? cleanKey : null,
         baselineKey: state.baselineKey, baseS: state.baselineKey === 'saved' ? state.baseS : null, n: state.n, month: state.month }));
     } catch (e) { /* storage full or blocked: the plan still works for this session */ }
   }, 200);
 }
 
 export function init() {
-  if (!load()) { state.S = F.planOf('deck'); state.origin = 'deck'; state.edited = false; }
+  if (!load()) { state.S = F.planOf('deck'); state.origin = 'deck'; markClean(); }
   if (!state.baseS || state.baselineKey !== 'saved') state.baseS = F.planOf(state.baselineKey === 'custom' ? 'custom' : 'deck');
   if (state.baselineKey === 'saved' && !state.baseS) { state.baselineKey = 'deck'; state.baseS = F.planOf('deck'); }
   state.month = Math.min(Math.max(1, state.month), state.S.years * 12);
@@ -105,7 +112,7 @@ function setIn(S, path, v) {
   o[ks[ks.length - 1]] = v;
 }
 function pushUndo() {
-  state.undo.push(JSON.stringify({ S: state.S, edited: state.edited, origin: state.origin }));
+  state.undo.push({ S: JSON.stringify(state.S), origin: state.origin, fileName: state.fileName, clean: cleanKey });
   if (state.undo.length > UNDO_MAX) state.undo.shift();
 }
 // Change one input. `check` returns an error message or ''. An invalid value is kept off the plan:
@@ -113,10 +120,12 @@ function pushUndo() {
 export function set(path, value, check) {
   const err = check ? check(value) : '';
   if (err) { state.invalid[path] = { value, message: err }; notify(); return false; }
-  delete state.invalid[path];
+  clearInvalid(path);
   if (get(path) === value) { notify(); return true; }
   pushUndo();
   setIn(state.S, path, value);
+  // a pass mark changes how the results are judged, not the results: nothing has to run again
+  if (/^pass\./.test(path)) { checkEdited(); save(); notify(); return true; }
   afterChange();
   return true;
 }
@@ -126,18 +135,22 @@ export function update(fn) {
   fn(state.S);
   afterChange();
 }
+// A refused entry is kept off the plan and shown in its box with the reason. It never holds back the figures.
+export function clearInvalid(prefix) {
+  for (const k of Object.keys(state.invalid)) if (!prefix || k === prefix || k.startsWith(prefix + '.')) delete state.invalid[k];
+}
 function afterChange() {
-  state.edited = true;
   state.month = Math.max(1, Math.min(state.month, state.S.years * 12));
   // the plan's companies are drawn from its intake: draw them again when the intake changes
   regenerate();
+  checkEdited();
   save();
   runExample(state.ex ? state.ex.k : 1);
   schedule(300);
   notify();
 }
 let lastIntake = '';
-const intakeKey = S => JSON.stringify([S.intake, S.years, S.startYear, S.startMonth]);
+const intakeKey = S => JSON.stringify([S.intake, S.years, S.startYear, S.startMonth, S.profiles]);
 function regenerate() {
   const S = state.S, key = intakeKey(S);
   if (key === lastIntake) return;
@@ -148,8 +161,8 @@ export function hasInvalid() { return Object.keys(state.invalid).length > 0; }
 export function undo() {
   const last = state.undo.pop();
   if (!last) return;
-  const u = JSON.parse(last);
-  state.S = u.S; state.edited = u.edited; state.origin = u.origin;
+  state.S = JSON.parse(last.S); state.origin = last.origin; state.fileName = last.fileName; cleanKey = last.clean;
+  checkEdited();
   state.month = Math.max(1, Math.min(state.month, state.S.years * 12));
   state.invalid = {};
   lastIntake = intakeKey(state.S);
@@ -157,16 +170,16 @@ export function undo() {
 }
 export function resetTo(key) {
   pushUndo();
-  state.S = F.planOf(key); state.origin = key; state.edited = false; state.fileName = ''; state.invalid = {};
+  state.S = F.planOf(key); state.origin = key; state.fileName = ''; state.invalid = {}; markClean();
   lastIntake = intakeKey(state.S);
-  save(); runExample(1 + Math.floor((state.n - 1) / 2)); schedule(0); notify();
+  save(); pickExample = true; runExample(1 + Math.floor((state.n - 1) / 2)); schedule(0); notify();
 }
 // put one input back to what the baseline has
 export function resetPath(path) {
   const v = get(path, state.baseS);
   pushUndo();
   setIn(state.S, path, clone(v));
-  delete state.invalid[path];
+  clearInvalid(path);
   afterChange();
 }
 export function setN(n) { if (state.n === n) return; state.n = n; save(); schedule(0); scheduleSens(true); notify(); }
@@ -182,12 +195,12 @@ export function setBaseline(key) {
   state.baseFut = null; save(); schedule(0); notify();
 }
 export function baselineName() {
-  return state.baselineKey === 'saved' ? 'the saved baseline' : planLabel(state.baselineKey);
+  return state.baselineKey === 'saved' ? 'the saved plan' : state.baselineKey === 'custom' ? 'the Custom plan' : 'the presentation plan';
 }
 export function planName() {
   if (state.fileName && !state.edited) return state.fileName;
   if (!state.edited) return PLAN_NAMES[state.origin];
-  return 'Custom (from ' + (state.fileName || PLAN_NAMES[state.origin]) + ')';
+  return 'Changed from ' + (state.fileName || PLAN_NAMES[state.origin]);
 }
 
 // A plan in one line, as the Plan menu shows it. `short` is for the plan being worked on: "60 + 50 MSEK, ...".
@@ -216,10 +229,10 @@ export function importPlan(text, name) {
   const M = upgrade(S);
   if (!M) throw new Error('This file is not a Factory economics plan.');
   pushUndo();
-  state.S = M; state.origin = data.origin === 'custom' ? 'custom' : 'deck'; state.edited = false;
-  state.fileName = String(name || 'Saved plan').replace(/\.json$/i, ''); state.invalid = {};
+  state.S = M; state.origin = data.origin === 'custom' ? 'custom' : 'deck';
+  state.fileName = String(name || 'Saved plan').replace(/\.json$/i, ''); state.invalid = {}; markClean();
   lastIntake = intakeKey(state.S);
-  save(); runExample(1 + Math.floor((state.n - 1) / 2)); schedule(0); notify();
+  save(); pickExample = true; runExample(1 + Math.floor((state.n - 1) / 2)); schedule(0); notify();
 }
 
 // ---------- the example future
@@ -227,8 +240,23 @@ export function exampleOf(S, k) {
   const s = F.drawFuture(S, k), R = F.run(s), V = F.valuation(R, s), I = F.investorReturns(R, s, V);
   return { k, S: s, R, V, I, rows: F.founders(R, s) };
 }
+let pickExample = true;
+const middleK = r => (r && r.examples && r.examples.typical ? r.examples.typical.k : r && r.examples && r.examples.middle ? r.examples.middle.k : r && r.example ? r.example.k : 0);
+export const exampleKOf = fut => middleK(fut) || 1;
+// true when the example shown is still the typical future of the plan as it is now
+export function exampleIsMiddle() { const k = middleK(state.fut); return !k || !state.ex || state.ex.k === k; }
+export function useMiddleExample() { const k = middleK(state.fut); if (k && state.ex && state.ex.k !== k) { runExample(k); notify(); } }
 function runExample(k) {
   try { state.ex = exampleOf(state.S, k); } catch (e) { console.error(e); }
+}
+
+// The month with the least cash in the bank at its end, read from the month rows themselves so that every
+// marker agrees with the month table. Stops at the wind-up.
+export function lowestMonth(R) {
+  const gone = R.summary.woundUpAt, last = gone ? gone - 1 : R.months.length;
+  let m = 0, cash = Infinity;
+  for (let i = 0; i < last; i++) if (R.months[i].cash < cash) { cash = R.months[i].cash; m = i + 1; }
+  return m ? { m, cash } : null;
 }
 
 // ---------- workers
@@ -261,13 +289,34 @@ class Pool {
 }
 const cores = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
 const futPool = new Pool(cores), sensPool = new Pool(Math.max(1, Math.min(3, cores - 1)));
+// The example future is the one closest to typical on the cash paid back to investors, among the futures that end the way
+// most do (the Factory closed, or not). What investors end with on paper and the lowest cash count half as much each, so it
+// is not an odd one on those either. The engine's own pick, the middle by investors' multiple, paid twice the typical cash.
+function typicalK(rows) {
+  const n = rows.length;
+  if (!n) return 0;
+  const gone = rows.filter(r => r.woundUp).length * 2 > n;
+  const rank = key => { const m = new Map(); rows.slice().sort((a, b) => a[key] - b[key]).forEach((r, i) => m.set(r.k, n > 1 ? i / (n - 1) : 0.5)); return m; };
+  const rd = rank('dpi'), rt = rank('tvpi'), rc = rank('minCash');
+  let best = 0, least = Infinity;
+  for (const r of rows) {
+    if (!!r.woundUp !== gone) continue;
+    const d = Math.abs(rd.get(r.k) - 0.5) + 0.5 * Math.abs(rt.get(r.k) - 0.5) + 0.5 * Math.abs(rc.get(r.k) - 0.5);
+    if (d < least) { least = d; best = r.k; }
+  }
+  return best;
+}
 function futuresIn(pool, S, n, light) {
   const parts = Math.min(pool.size, 8), per = Math.ceil(n / parts), jobs = [];
   for (let from = 1; from <= n; from += per) jobs.push(pool.run('futureRows', [S, from, Math.min(n, from + per - 1), { light }]));
-  return Promise.all(jobs).then(chunks => F.summarise(S, [].concat(...chunks)));
+  return Promise.all(jobs).then(chunks => {
+    const rows = [].concat(...chunks), fut = F.summarise(S, rows), k = typicalK(rows);
+    if (k) fut.examples = Object.assign({}, fut.examples, { typical: { k } });
+    return fut;
+  });
 }
 const cache = new Map();   // whole plans already worked out, so the baseline and Compare do not run twice
-const ck = (S, n, light) => JSON.stringify([n, !!light, S]);
+const ck = (S, n, light) => JSON.stringify([n, !!light, Object.assign({}, S, { pass: undefined, calcMrr: undefined })]);
 function cached(S, n, light) {
   const key = ck(S, n, light);
   if (cache.has(key)) return Promise.resolve(cache.get(key));
@@ -281,7 +330,6 @@ function schedule(delay) {
   state.futPending = true;
 }
 function go() {
-  if (hasInvalid()) { state.futPending = false; notify(); return; }
   futPool.cancel();
   for (const k in state.other) if (state.other[k].pending) delete state.other[k];
   const my = ++gen, S = clone(state.S), n = state.n, t0 = performance.now();
@@ -293,13 +341,16 @@ function go() {
   main.then(r => {
     if (my !== gen) return;
     state.fut = r; if (!wasCached) state.took[n] = performance.now() - t0;
-    const k = r.examples && r.examples.middle ? r.examples.middle.k : r.example && r.example.k;
-    if (k && (!state.ex || state.ex.k !== k)) runExample(k);
+    // The example is the typical future when a plan is opened. After that it stays the same future, so that a change to
+    // the plan shows its own effect and not the effect of looking at different luck.
+    const k = middleK(r);
+    if (k && pickExample) { pickExample = false; if (!state.ex || state.ex.k !== k) runExample(k); }
     notify();
   }).catch(err => { if (my === gen && err.message !== 'superseded') { state.futError = err.message; state.futPending = false; notify(); } });
   full.then(r => { if (my !== gen) return; state.futFull = r; notify(); }).catch(() => {});
   Promise.all([main, full]).then(() => { if (my !== gen) return; state.futPending = false; notify(); }).catch(() => {});
   state.basePending = true;
+  if (state.baseFut && state.baseFut.n !== n) state.baseFut = null;
   cached(clone(state.baseS), n, n !== 500).then(r => { if (my !== gen) return; state.baseFut = r; state.basePending = false; notify(); })
     .catch(err => { if (err.message !== 'superseded') { state.basePending = false; notify(); } });
   state.sens = null;
@@ -315,7 +366,7 @@ export function otherPlan(key) {
   state.other[key] = rec;
   cached(S, n, n !== 500).then(r => {
     rec.fut = r; rec.pending = false;
-    rec.ex = exampleOf(S, r.examples && r.examples.middle ? r.examples.middle.k : 1);
+    rec.ex = exampleOf(S, exampleKOf(r));
     notify();
   }).catch(err => { if (state.other[key] === rec) delete state.other[key]; if (err.message !== 'superseded') notify(); });
   return rec;
@@ -333,11 +384,26 @@ function scheduleSens(force) {
   clearTimeout(sensTimer);
   sensTimer = setTimeout(runSens, 400);
 }
+// Plain names for the assumptions whose names in the engine use its own words.
+const DRIVER_NAMES = { tail: 'Spin-offs that grow to 10 times their size in the Factory', growth: 'Monthly growth, Breakout and Steady',
+  spingrowth: 'Growth after leaving the Factory', premium: 'Price when more money is raised later', exit: 'Spin-offs sold a year' };
+// Three decisions the engine's own list leaves out, tested here the same way: the plan is run with the low and with the high value.
+export function extraDrivers(S) {
+  const total = F.capitalOf(S), seats = +S.seatCap || 0, per = +S.perOperator || 0, m = v => Math.round(v / 1e6) + ' MSEK';
+  const scale = f => s => { s.capital.forEach(c => { c.amount = (+c.amount || 0) * f; }); };
+  return [
+    total > 0 && { key: 'x-capital', label: 'Money raised', kind: 'lever', lo: m(total * 0.75), hi: m(total * 1.25), f: { lo: scale(0.75), hi: scale(1.25) } },
+    seats > 0 && { key: 'x-seats', label: 'Seats in the office', kind: 'lever', lo: `${Math.round(seats / 2)} seats`, hi: `${seats * 2} seats`, f: { lo: s => { s.seatCap = Math.round(seats / 2); }, hi: s => { s.seatCap = seats * 2; } } },
+    per > 0 && { key: 'x-team', label: 'Companies one partner or operator looks after', kind: 'lever', lo: String(Math.max(1, Math.round(per / 2))), hi: String(per * 2),
+      f: { lo: s => { s.perOperator = Math.max(1, Math.round(per / 2)); }, hi: s => { s.perOperator = per * 2; } } },
+  ].filter(Boolean);
+}
 function runSens() {
-  if (hasInvalid()) return;
   sensPool.cancel();
   const S = clone(state.S), my = ++sensGen;
-  const ds = F.drivers(S).map(d => ({ key: d.key, label: d.label, kind: d.kind, lo: d.lo.label, hi: d.hi.label }));
+  const extra = extraDrivers(S);
+  const ds = F.drivers(S).map(d => ({ key: d.key, label: DRIVER_NAMES[d.key] || d.label, kind: d.kind, lo: d.lo.label, hi: d.hi.label }))
+    .concat(extra.map(d => ({ key: d.key, label: d.label, kind: d.kind, lo: d.lo, hi: d.hi })));
   const sens = { n: SENS_N, base: null, rows: {}, drivers: ds, done: 0, of: ds.length * 2 + 1 };
   state.sens = sens; notify();
   const step = (key, side) => sensPool.run('sensitivityByKey', [S, key, SENS_N, side]).then(r => {
@@ -346,8 +412,15 @@ function runSens() {
     else { const row = sens.rows[key] || (sens.rows[key] = { key }); row[side] = r[side]; }
     sens.done++; notify();
   }).catch(err => { if (err.message !== 'superseded' && my === sensGen) { sens.error = err.message; notify(); } });
+  // an extra one runs the changed plan as it stands, which gives the same figures as a test of the engine's own
+  const stepX = (d, side) => { const S2 = clone(S); d.f[side](S2); return sensPool.run('sensitivityByKey', [S2, null, SENS_N]).then(r => {
+    if (my !== sensGen) return;
+    const row = sens.rows[d.key] || (sens.rows[d.key] = { key: d.key }); row[side] = Object.assign({ label: d[side] }, r);
+    sens.done++; notify();
+  }).catch(err => { if (err.message !== 'superseded' && my === sensGen) { sens.error = err.message; notify(); } }); };
   step(null);
-  ds.forEach(d => { step(d.key, 'lo'); step(d.key, 'hi'); });
+  ds.forEach(d => { if (!/^x-/.test(d.key)) { step(d.key, 'lo'); step(d.key, 'hi'); } });
+  extra.forEach(d => { stepX(d, 'lo'); stepX(d, 'hi'); });
   // companies per year, swept from 2 to 24: the one lever drawn as a curve
   const sw = { key: 'intake', values: SWEEP_VALUES, points: {} };
   state.sweep = sw;
@@ -357,6 +430,40 @@ function runSens() {
   }).catch(() => {}));
 }
 const SWEEP_VALUES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+// ---------- capital against odds, on demand (Risk asks for it)
+// Each cell is the plan run with that much money raised and that share of companies succeeding, everything else as set.
+// The last step looks for the smallest raise that meets the pass mark on running out, at the odds as set.
+const GRID_CAP = [0.75, 1, 1.25, 1.5, 2], GRID_ODDS = [-10, 0, 10];
+let gridGen = 0, gridKey = '';
+export function wantGrid() {
+  const S = state.S, key = JSON.stringify(Object.assign({}, S, { calcMrr: 0 }));
+  if (gridKey === key && state.grid) return;
+  if (state.futPending) return;            // wait for the main figures, so the page stays quick while a number is typed
+  gridKey = key;
+  const my = ++gridGen, total = F.capitalOf(S), base = +S.intake.success || 0, P = passMarks(S);
+  const odds = GRID_ODDS.map(d => Math.max(1, Math.min(95, base + d))), caps = GRID_CAP.map(f => Math.round(total * f / 1e6) * 1e6);
+  const grid = { caps, odds, base, total, cells: {}, done: 0, of: caps.length * odds.length, need: undefined };
+  state.grid = grid;
+  if (!(total > 0)) return;
+  odds.forEach(o => caps.forEach(c => {
+    const S2 = clone(S); S2.intake.success = o;
+    sensPool.run('sweepOne', [S2, 'capital', c, SENS_N]).then(r => { if (my !== gridGen) return; grid.cells[o + ':' + c] = r; grid.done++; notify(); })
+      .catch(() => { if (my === gridGen && state.grid === grid) { gridKey = ''; state.grid = null; gridGen++; notify(); } });   // stopped by a newer run of the tests: ask again
+  }));
+  // p[measure] >= target on one side and below it on the other: here, 1 − the share that runs out
+  sensPool.run('breakPoint', [clone(S), 'capital', total * 0.5, total * 4, 'pWoundUp', P.out + 1e-9, SENS_N]).then(r => {
+    if (my !== gridGen) return;
+    const below = (r.points || []).filter(p => p.pWoundUp <= P.out).map(p => p.value);
+    grid.need = below.length ? Math.min(...below) : null; notify();
+  }).catch(() => {});
+}
+// How far the tests of the assumptions have come: null when none are running.
+export function sensProgress() {
+  const s = state.sens, sw = state.sweep;
+  if (!sensWanted || !s || s.error) return null;
+  const done = s.done + (sw ? Object.keys(sw.points).length : 0), of = s.of + SWEEP_VALUES.length;
+  return done >= of ? null : { done, of };
+}
 // Rows ranked by the spread of one measure: 'pWoundUp' | 'pShort' | 'tvpi' | 'minCash' | 'dpi' | 'pOne'
 export function sensRanked(measure) {
   const s = state.sens;
@@ -387,11 +494,11 @@ export function warnings() {
   if (firstOver >= 0) {
     const peak = months.reduce((a, m) => Math.max(a, m.nFounders), 0);
     out.push({ page: 'team', tone: 'warning', m: firstOver + 1, what: 'People pass the ' + S.seatCap + ' seats', cons: 'up to ' + peak + ' at once in the example future',
-      action: 'Add seats or slow intake', go: 'team' });
+      action: 'Add seats or start fewer companies', go: 'team' });
   }
   const pass = passMarks(S).cash;
-  if (sm.woundUpAt) out.push({ page: 'cash', tone: 'danger', m: sm.woundUpAt, what: 'The money runs out', cons: 'the Factory is wound up in the example future', action: 'Open Cash & runway', go: 'cash' });
-  else if (sm.cashOut) out.push({ page: 'cash', tone: 'warning', m: sm.cashOut, what: 'The money raised stops covering costs', cons: sm.stakeSales && sm.stakeSales.length ? 'stakes are sold to keep going in the example future' : 'intake is paused in the example future', action: 'Open Cash & runway', go: 'cash' });
+  if (sm.woundUpAt) out.push({ page: 'cash', tone: 'danger', m: sm.woundUpAt, what: 'The money runs out', cons: 'the Factory is closed in the example future', action: 'Open Cash & runway', go: 'cash' });
+  else if (sm.cashOut) out.push({ page: 'cash', tone: 'warning', m: sm.cashOut, what: 'The money raised stops covering costs', cons: sm.stakeSales && sm.stakeSales.length ? 'stakes are sold to keep going in the example future' : 'new companies are paused in the example future', action: 'Open Cash & runway', go: 'cash' });
   else if (sm.minCash < pass) out.push({ page: 'cash', tone: 'warning', m: sm.minCashMonth, what: 'Cash falls to ' + Math.round(sm.minCash / 1e6) + ' MSEK',
       cons: 'under the ' + Math.round(pass / 1e6) + ' MSEK pass mark in the example future', action: 'Open Cash & runway', go: 'cash' });
   if (sm.autoStaffPeak > 0) { const i = months.findIndex(m => m.nAuto > 0); out.push({ page: 'team', tone: 'warning', m: i + 1, what: 'More companies than the team can support', cons: 'up to ' + sm.autoStaffPeak + ' operators are hired to keep up', action: 'Open Team & seats', go: 'team' }); }
@@ -400,8 +507,15 @@ export function warnings() {
 export function warningCount(page) { return warnings().filter(w => w.page === page).length; }
 
 // pass marks (the three limits); kept on the plan so they save with it
+// "Covers its costs" has one answer on every page: the month in the typical future, or 0 for never when half the futures
+// or more never get there (the middle one then sits on the edge of the forecast, which is not a date anyone should read).
+export function coversCostsAt(fut, S) {
+  const m = fut.breakEven[1], H = S.years * 12;
+  return fut.pNeverProfit >= 0.5 || !m || !isFinite(m) || m >= H ? 0 : m;
+}
 export function passMarks(S = state.S) {
   const n = F.needs(S);
-  const P = Object.assign({ out: 10, cashMonths: 12, back: 80 }, S.pass);
-  return { out: P.out / 100, cash: P.cashMonths * n.base, back: P.back / 100, raw: P };
+  // cashBack is the pass mark for money back in cash alone: 0 means the partners have not set one
+  const P = Object.assign({ out: 10, cashMonths: 12, back: 80, cashBack: 0, agreed: '' }, S.pass);
+  return { out: P.out / 100, cash: P.cashMonths * n.base, back: P.back / 100, cashBack: +P.cashBack > 0 ? P.cashBack / 100 : 0, agreed: String(P.agreed || '').trim(), raw: P };
 }

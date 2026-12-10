@@ -61,13 +61,18 @@ export function cardHead(title, desc, opt = {}) {
     <div class="actions">${opt.extra || ''}${opt.tip ? `<button class="icon-btn sm" data-tip="${esc(opt.tip)}" aria-label="About this card">${icon('info')}</button>` : ''}
     ${opt.menu !== false ? `<button class="icon-btn sm" data-action="card-menu" aria-label="Card menu">${icon('ellipsis')}</button>` : ''}</div></div>`;
 }
+// Every card that shows results says which it shows: all futures counted together, or the one example future followed
+// month by month. A click on the tag explains it.
+export const scopeTag = all => `<button class="badge ${all ? 'info' : ''} scope" data-action="scope-info" data-all="${all ? 1 : 0}" aria-label="${all ? 'All futures' : 'Example future'}. What this means">${all ? 'All futures' : 'Example future'}</button>`;
+const scoped = all => (title, desc, opt = {}) => cardHead(title, desc, Object.assign({}, opt, { extra: scopeTag(all) + (opt.extra || '') }));
+export const allHead = scoped(true), exHead = scoped(false);
 // a card; opt.csv names a CSV builder registered with registerCsv
 export function card(inner, opt = {}) {
   const upd = opt.updating ? ' updating' : '';
   return `<section class="card${upd}${opt.cls ? ' ' + opt.cls : ''}" ${opt.csv ? `data-csv="${opt.csv}"` : ''} ${opt.id ? `id="${opt.id}"` : ''} ${opt.style ? `style="${opt.style}"` : ''}>
     ${opt.updating ? `<span class="badge updating-badge">Updating</span>` : ''}${inner}</section>`;
 }
-export const tag = kind => `<span class="tag${kind === 'belief' ? ' belief' : ''}">${kind === 'belief' ? 'Belief' : 'Lever'}</span>`;
+export const tag = kind => `<span class="tag${kind === 'belief' ? ' belief' : ''}">${kind === 'belief' ? 'You assume' : 'You decide'}</span>`;
 export const legend = items => `<div class="legend">${items.map(i => `<span class="it"><span class="${i.kind || 'sw'}" style="${i.kind === 'dash' ? `border-color:${i.color}` : `background:${i.color}`}"></span>${i.label}</span>`).join('')}</div>`;
 export function stat(label, value, sub, cls = '') {
   return `<div class="stat ${cls}"><span class="lab">${label}</span><span class="val num">${value}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</div>`;
@@ -91,9 +96,11 @@ export function field(path, opt = {}) {
   let v = opt.value != null ? opt.value : getPath(state.S, path);
   let shown = inv ? inv.value : v == null ? '' : fmtInput(v / scale, opt.dec);
   const cls = ['field', opt.w || 'w72', inv ? 'invalid' : '', opt.disabled ? 'disabled' : ''].join(' ');
-  return `<span class="${cls}" ${inv ? `data-tip="${esc(inv.message)}"` : ''}><input type="text" inputmode="decimal" aria-label="${esc(opt.label || path)}" data-path="${path}"
-    data-scale="${scale}" ${opt.min != null ? `data-min="${opt.min}"` : ''} ${opt.max != null ? `data-max="${opt.max}"` : ''} ${opt.int ? 'data-int="1"' : ''} ${opt.disabled ? 'disabled' : ''}
-    value="${esc(shown)}">${opt.unit ? `<span class="unit">${opt.unit}</span>` : ''}</span>`;
+  // a refused entry stays in its box, with the reason and the value still in use written beside it
+  const msg = inv ? `<span class="field-msg" role="alert">${esc(inv.message)}. Still using ${esc(v == null ? 'the last value' : fmtInput(v / scale, opt.dec))}.</span>` : '';
+  return `<span class="${cls}"><input type="text" inputmode="decimal" aria-label="${esc(opt.label || path)}" data-path="${path}" ${opt.view ? `data-view="${opt.view}"` : ''}
+    data-scale="${scale}" ${opt.min != null ? `data-min="${opt.min}"` : ''} ${opt.max != null ? `data-max="${opt.max}"` : ''} ${opt.int ? 'data-int="1"' : ''} ${opt.disabled ? 'disabled' : ''} ${inv ? 'aria-invalid="true"' : ''}
+    value="${esc(shown)}">${opt.unit ? `<span class="unit">${opt.unit}</span>` : ''}</span>${msg}`;
 }
 export function fmtInput(x, dec) {
   if (x == null || !isFinite(x)) return '';
@@ -180,11 +187,11 @@ export function closeMenu() {
 }
 
 // ---------- dialogs and toasts
-export function dialog({ title, body, actions }) {
+export function dialog({ title, body, actions, wide }) {
   return new Promise(resolve => {
     const back = document.createElement('div');
     back.className = 'dialog-back';
-    back.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="stack" style="gap:6px"><h2 class="t-title" id="dlg-t">${esc(title)}</h2><p class="t-small muted">${body}</p></div>
+    back.innerHTML = `<div class="dialog${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="stack" style="gap:6px"><h2 class="t-title" id="dlg-t">${esc(title)}</h2><div class="t-small muted">${body}</div></div>
       <div class="actions">${actions.map((a, i) => `<button class="btn ${a.kind || 'outline'}" data-i="${i}">${a.icon ? icon(a.icon) : ''}${esc(a.label)}</button>`).join('')}</div></div>`;
     document.body.appendChild(back);
     const done = v => { back.remove(); document.removeEventListener('keydown', key); resolve(v); };

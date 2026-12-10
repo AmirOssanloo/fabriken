@@ -182,15 +182,15 @@ export function tornado(rows, opt) {
   const base = opt.base, W = opt.trackW || 160, x = tornadoScale(rows, base, W), bx = x(base);
   const good = v => (opt.better === 'lower' ? v < base : v > base);
   return `<div class="tornado" style="display:flex;flex-direction:column;gap:8px;position:relative">${rows.map(r => {
-    if (r.pending) return `<div style="display:grid;grid-template-columns:${opt.labelW || 160}px 60px ${W}px 1fr;gap:10px;align-items:center;min-height:32px"><span class="t-small">${esc(r.label)}</span>${tagHtml(r.kind)}<span class="skel" style="height:10px;border-radius:2px;background:var(--muted)"></span><span class="t-caption subtle">Testing</span></div>`;
+    if (r.pending) return `<div style="display:grid;grid-template-columns:${opt.labelW || 160}px 84px ${W}px 1fr;gap:10px;align-items:center;min-height:32px"><span class="t-small">${esc(r.label)}</span>${tagHtml(r.kind)}<span class="skel" style="height:10px;border-radius:2px;background:var(--muted)"></span><span class="t-caption subtle">Testing</span></div>`;
     const seg = v => { const a = Math.min(x(v), bx), b = Math.max(x(v), bx); return `<span style="position:absolute;top:0;bottom:0;left:${f1(a)}px;width:${f1(Math.max(1, b - a))}px;background:${good(v) ? C.blue : C.red};${good(v) ? '' : 'opacity:.9'}"></span>`; };
-    return `<div style="display:grid;grid-template-columns:${opt.labelW || 160}px 60px ${W}px 1fr;gap:10px;align-items:center;min-height:32px" data-tip="${esc(r.tip || '')}">
-      <span class="t-small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${tagHtml(r.kind)}
+    return `<div style="display:grid;grid-template-columns:${opt.labelW || 160}px 84px ${W}px 1fr;gap:10px;align-items:center;min-height:32px" data-tip="${esc(r.tip || '')}">
+      <span class="t-small" style="line-height:16px">${esc(r.label)}</span>${tagHtml(r.kind)}
       <span style="position:relative;height:14px;background:var(--muted);border-radius:2px">${seg(r.lov)}${seg(r.hiv)}</span>
       <span class="stack" style="gap:0"><span class="t-small-strong num">${r.text}</span><span class="t-caption subtle">${esc(r.sub || '')}</span></span></div>`;
   }).join('')}<span style="position:absolute;top:-6px;bottom:-6px;left:${(opt.labelW || 160) + 80 + f1(bx) - 0.75}px;width:1.5px;background:${C.ink}"></span></div>`;
 }
-const tagHtml = kind => `<span class="tag${kind === 'belief' ? ' belief' : ''}">${kind === 'belief' ? 'Belief' : 'Lever'}</span>`;
+const tagHtml = kind => `<span class="tag${kind === 'belief' ? ' belief' : ''}">${kind === 'belief' ? 'You assume' : 'You decide'}</span>`;
 
 // small sparkline
 export function spark(values, w = 120, h = 28, color = C.blue) {

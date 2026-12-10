@@ -18,6 +18,10 @@ export function msek(v, d = 1, unit = true) {
   return sign(v < 0 && +s !== 0 ? -1 : 1, s) + (unit ? ' MSEK' : '');
 }
 export const msekN = (v, d = 1) => msek(v, d, false);
+// The lowest cash on the money raised alone, with no stakes sold (new companies are still paused when cash is short): "3.7 MSEK short" below zero, "12.0 MSEK spare" above.
+// Written this way because it is not a bank balance: the bank never goes below zero, the Factory sells stakes or closes first.
+export const spare = (v, d = 1) => (v == null || !isFinite(v) ? '–' : v < 0 ? `${msek(-v, d)} short` : `${msek(v, d)} spare`);
+export const LOW_CASH = 'Lowest cash, before stake sales';
 // 78 000 SEK
 export function sek(v, unit = true) {
   if (v == null || !isFinite(v)) return '–';

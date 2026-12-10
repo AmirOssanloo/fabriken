@@ -1,8 +1,8 @@
 // Pieces more than one page uses.
-import { state, passMarks, F } from '../store.js';
+import { state, passMarks, F, lowestMonth } from '../store.js';
 import { timeChart, COLORS as C } from '../charts.js';
 import { msek, sek, cal, calYear, mult, pct, esc, money } from '../format.js';
-import { card, cardHead, legend, registerCsv, icon, stat } from '../ui.js';
+import { card, cardHead, legend, registerCsv, icon, stat, exHead } from '../ui.js';
 import { TIPS } from '../tips.js';
 
 export const PROFILE = {
@@ -15,6 +15,8 @@ export const PROFILE_KEYS = ['strong', 'average', 'weak', 'none'];
 
 // Whole-plan cards show "Updating" while the futures for a changed plan are still running.
 export const updating = () => state.futPending && !!state.fut;
+// A count across all futures in words: "54 in the typical future, between 31 and 70 in eight futures out of ten".
+export const typical = r => { const v = r.map(x => Math.round(x)); return v[0] === v[2] ? `${v[1]} in every future` : `${v[1]} in the typical future, between ${v[0]} and ${v[2]} in eight futures out of ten`; };
 
 // group months into calendar years: returns [{ year, months: [rows] }]
 export function byYear(S, months) {
@@ -42,18 +44,18 @@ export function cashChart({ id, w, h = 200, marks = true }) {
   const mk = [];
   if (marks) {
     S.capital.forEach(c => { const m = +c.month; if (m > 1 && m <= H && !(gone && m > gone)) mk.push({ x: m, y: R.months[m - 1].cash, label: `+${Math.round(+c.amount / 1e6)} in month ${m}` }); });
-    const lo = R.summary.minCashMonth;
-    if (lo && !gone) mk.push({ x: lo, y: R.months[lo - 1].cash, label: `Lowest ${Math.round(R.months[lo - 1].cash / 1e6)}, ${cal(S, lo)}`, below: true });
+    const low = lowestMonth(R);
+    if (low && !gone) mk.push({ x: low.m, y: low.cash, label: `Lowest, ${money(low.cash)} in ${cal(S, low.m)}`, below: true });
     if (gone) mk.push({ x: gone, y: R.months[gone - 1].cash, label: `Out of money, ${cal(S, gone)}`, color: '#dc2626' });
   }
   return timeChart({
     id, w, h, n: H, S, yUnit: 'MSEK', cursor: state.month, layers, marks: mk,
-    refs: [{ y: P.cash, label: `Pass mark ${Math.round(P.cash / 1e6)} MSEK`, right: true }],
-    shade: gone ? { from: gone, label: 'Wound up' } : null,
+    refs: [{ y: P.cash, label: `Pass mark ${Math.round(P.cash / 1e6)} MSEK` }],
+    shade: gone ? { from: gone, label: 'Closed' } : null,
     label: 'Factory cash by month',
     hover: m => {
       const r = R.months[m - 1];
-      if (gone && m > gone) return `<div class="tt-title">${cal(S, m)}</div><div>The Factory was wound up in ${cal(S, gone)}</div>`;
+      if (gone && m > gone) return `<div class="tt-title">${cal(S, m)}</div><div>The Factory was closed in ${cal(S, gone)}</div>`;
       return `<div class="tt-title">${cal(S, m)}, month ${m}</div><div>Cash ${msek(r.cash)}</div>${band ? `<div class="tt-muted">8 in 10 futures between ${msek(band[m - 1][0])} and ${msek(band[m - 1][2])}</div>` : ''}<div class="tt-muted">Click to move the timeline here</div>`;
     },
   });
@@ -66,7 +68,7 @@ registerCsv('cash', () => {
 export function cashCard(w, opt = {}) {
   const { S, ex } = state, gone = ex.R.summary.woundUpAt;
   const alert = gone ? `<div class="alert danger" style="padding:8px 12px">${icon('triangle-alert')}<div class="body"><span class="t t-small-strong">Out of money in ${cal(S, gone)}. ${ex.R.summary.stakeSales.length ? 'Stakes sold at ' + F.windUpOf(S).recover + '% of their value.' : 'The Factory is wound up.'}</span></div></div>` : '';
-  return card(cardHead(opt.title || 'Factory cash', opt.desc || 'Cash at the end of each month in the example future. The band is the range across eight futures in ten.', { tip: opt.tip || TIPS.cashOverview }) + alert + cashChart({ id: opt.id || 'cash', w, h: opt.h || 210 }), { csv: 'cash', updating: false });
+  return card(exHead(opt.title || 'Factory cash', opt.desc || 'Cash at the end of each month in the example future. The band is the range across eight futures in ten.', { tip: opt.tip || TIPS.cashOverview }) + alert + cashChart({ id: opt.id || 'cash', w, h: opt.h || 210 }), { csv: 'cash', updating: false });
 }
 
 // ---------- money in and money out by calendar year
@@ -82,7 +84,7 @@ export function moneyInOut({ id, w, h = 230 }) {
   const labels = [], marks = [];
   if (cross > 0) { marks.push({ x: cross, y: income[cross], color: C.blue }); labels.push({ x: cross, y: income[cross], dy: -26, text: `Income passes costs in ${yrs[cross].year}`, anchor: 'end' }); }
   const gapAt = Math.min(2, yrs.length - 1);
-  if (costs[gapAt] != null && income[gapAt] != null && costs[gapAt] > income[gapAt]) labels.push({ x: gapAt + 0.6, y: (costs[gapAt] + income[gapAt]) / 2, dy: 4, text: cross > 0 ? 'Gap so far paid from the money raised' : 'Gap paid from the money raised', cls: 'mid' });
+  // the gap between the lines is explained in the card's own text: a label there was struck through by both lines
   const shade = goneIdx >= 0 ? { from: goneIdx + 1, label: `Out of money in ${cal(S, gone)}. ${cross > 0 && cross <= goneIdx ? '' : 'Income never caught up with costs.'}` } : null;
   return timeChart({
     id, w, h, cats: yrs.map(g => String(g.year)), yUnit: 'MSEK a year', label: 'Money in and money out by year',
@@ -119,7 +121,7 @@ registerCsv('invhold', () => {
 
 // ---------- the "This month" card: figures for the month picked on the timeline
 export function monthCard(items, opt = {}) {
-  return card(cardHead('This month', `End of ${cal(state.S, state.month)}, month ${state.month}, example future.`, { tip: TIPS.month, menu: false }) +
+  return card(exHead('This month', `End of ${cal(state.S, state.month)}, month ${state.month}, example future.`, { tip: TIPS.month, menu: false }) +
     `<div class="stats${opt.cols ? ' c' + opt.cols : ''}" style="grid-template-columns:repeat(${items.length},1fr)">${items.map(([l, v, sub, tone]) => `<div class="stat-tile ${tone || ''}"><span class="t-caption muted">${l}</span><span class="val num" style="font-size:20px;line-height:28px">${v}</span>${sub ? `<span class="t-caption subtle">${sub}</span>` : ''}</div>`).join('')}</div>`);
 }
 export const monthRow = () => state.ex.R.months[state.month - 1];
@@ -130,14 +132,14 @@ export function changedLine(paths, text, opt = {}) {
   const get = (o, p) => p.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
   const diff = paths.some(p => JSON.stringify(get(S, p)) !== JSON.stringify(get(baseS, p)));
   if (!diff) return '';
-  return `<p class="changed"><span>Changed. ${text}</span><button class="link" data-action="${opt.action || 'reset-path'}" data-path="${paths[0]}" ${opt.extra || ''}>Reset to ${esc(baseName())}</button></p>`;
+  return `<p class="changed"><span>Changed. ${text}</span><button class="link" data-action="${opt.action || 'reset-path'}" data-path="${paths[0]}" ${opt.extra || ''}>Reset to the ${esc(baseName())}</button></p>`;
 }
 export const isChanged = paths => {
   const { S, baseS } = state;
   const get = (o, p) => p.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
   return paths.some(p => JSON.stringify(get(S, p)) !== JSON.stringify(get(baseS, p)));
 };
-export const baseName = () => (state.baselineKey === 'saved' ? 'baseline' : state.baselineKey === 'custom' ? 'Custom plan' : 'Deck plan');
+export const baseName = () => (state.baselineKey === 'saved' ? 'saved plan' : state.baselineKey === 'custom' ? 'Custom plan' : 'investor presentation plan');
 
 export function emptyState(title, text, action) {
   return `<div class="empty"><span class="t-small-strong" style="color:var(--foreground)">${title}</span><span class="t-small">${text}</span>${action || ''}</div>`;
