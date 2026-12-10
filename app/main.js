@@ -11,7 +11,8 @@ export function setView(k, v) { view[k] = v; sessionStorage.setItem('factory-vie
 
 let route = 'overview', routeAt = '';
 function readRoute() {
-  const [r, q] = (location.hash.replace(/^#\/?/, '') || 'overview').split('?');
+  // with no page named, a visitor lands on the guide
+  const [r, q] = (location.hash.replace(/^#\/?/, '') || 'start').split('?');
   route = PAGES[r] ? r : 'overview';
   routeAt = q && q.startsWith('at=') ? decodeURIComponent(q.slice(3)) : '';
 }
@@ -60,8 +61,9 @@ function topbar() {
 // What is still being worked out. The sign stays until every card is final.
 function runningHtml() {
   const sp = store.sensProgress();
-  const text = state.futPending || state.basePending ? `Running ${nText(state.n)} futures` : sp ? `Testing the assumptions, ${sp.done} of ${sp.of}` : '';
-  return text ? `<span class="running" role="status"><span class="spinner" aria-hidden="true"></span>${text}</span>` : '';
+  const text = state.futPending || state.basePending ? `Running ${nText(state.n)} futures` : sp ? `Testing ${sp.done} of ${sp.of}` : '';
+  const tip = sp && !(state.futPending || state.basePending) ? 'The five numbers are final. The simulator is now trying each assumption low and high, and the bars under “What decides the result” fill in as it goes.' : 'The figures are being worked out. Wait until this text is gone before you read them.';
+  return text ? `<span class="running" role="status" data-tip="${esc(tip)}"><span class="spinner" aria-hidden="true"></span>${text}</span>` : '';
 }
 
 // ---------- verdict strip
@@ -232,6 +234,7 @@ export function render() {
   const banner = fileError ? `<div class="alert danger" role="alert" style="align-items:center">${icon('triangle-alert')}<div class="body" style="flex-direction:row;gap:8px;flex-wrap:wrap">${fileError}</div><button class="icon-btn sm" data-action="close-file-error" aria-label="Dismiss" style="color:inherit">${icon('x')}</button></div>` : '';
   morph(shell.content, banner + head + body);
   morph(shell.timeline, timeline());
+  shell.verdict.hidden = shell.timeline.hidden = !!page.bare;   // the guide shows no results of its own
 }
 
 // ---------- events

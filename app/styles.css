@@ -352,3 +352,9 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 @keyframes spin { to { transform: rotate(360deg); } }
 .tile.stale .val, .tile.stale .vrow .t-caption, .tile.stale .lab { opacity: .55; }
 .tooltip.wide { max-width: 320px; }
+
+/* the guide page shows neither the five numbers nor the timeline */
+.verdict[hidden], .timeline[hidden] { display: none; }
+/* the progress text is never cut: the plan's name gives way first */
+.topbar .running { flex: none; overflow: visible; }
+.topbar .setup > .picker:first-child { flex: 0 1 auto; min-width: 0; } .topbar .setup > .picker:first-child .chip { min-width: 0; }

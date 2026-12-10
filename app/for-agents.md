@@ -326,9 +326,24 @@ The top bar has a menu of odds. The numbers are: % that succeed, % of those that
 
 Each of these would move the numbers. Most would make the paper value smaller.
 
-## 12. The eleven pages, card by card
+## 12. The pages, card by card
 
-Parts that stay on every page: the left menu, the top bar (which plan, which odds, how many futures, "Words explained", Undo, Save file), the five headline numbers, and a timeline at the bottom that picks one month of the example future. A click on a headline number, or on an "All futures" or "Example future" tag, opens an explanation.
+The simulator opens on a guide for people, "How to use this simulator". The eleven pages after it hold the results. Parts that stay on every one of those: the left menu, the top bar (which plan, which odds, how many futures, "Words explained", Undo, Save file), the five headline numbers, and a timeline at the bottom that picks one month of the example future. A click on a headline number, or on an "All futures" or "Example future" tag, opens an explanation.
+
+### How to use this simulator
+
+*The page a visitor lands on. It explains the simulator to a person who has never seen it, and shows no results of its own.*
+
+- **What this is.** Two sentences on the Factory and the simulator, and a button that opens the answer for the plan.
+- **How to use it, in three steps.** Read the answer on the Overview, see what decides it, then change a number and watch the five numbers.
+- **What is on the screen.** A small drawing of the screen with its five parts: the menu, the top bar, the five numbers, the page itself and the timeline.
+- **The five numbers at the top.** What each headline number tells you and what counts as good.
+- **Small signs you will see.** The tags "All futures", "Example future", "You decide" and "You assume", the information mark, the dot for a changed number, and the "Running" text.
+- **Six words to know.** Future, typical, pass mark, stake, paper and odds.
+- **Changing things.** Changes stay in the visitor's own browser, Undo takes back the last one, "Save file" lets them send their version, and the Odds menu switches the odds.
+- **Where to find what.** A list of questions, each with a link to the page that answers it.
+- **Three things to keep in mind.** It is not a forecast, small differences mean nothing, and paper is not cash.
+- **Would you rather ask than read?** A button that copies the link to this text for an AI assistant.
 
 ### Overview
 
