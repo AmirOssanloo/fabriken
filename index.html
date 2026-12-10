@@ -283,7 +283,10 @@ let S = load(), RES = null, tab = 'team', cur = 12, undoStack = [], editing = nu
 // is moved to the new one, once; anything the user set to something else is left alone.
 //   2: the period went from 5 to 8 years;
 //   3: a company inside the factory is valued at the stake left after a spin-off instead of 60%;
-//   4: no follow-on round, and the team joins in steps (CEO month 6, CMO month 12, three operators at 60k from months 5, 7, 9).
+//   4: no follow-on round, and the team joins in steps (CEO month 6, CMO month 12, three operators at 60k from months 5, 7, 9);
+//   5: investors' share follows from the price. A scenario on the old 33% gets the deck's price of 200 MSEK; one with another share,
+//      or other capital, gets the price that gives exactly that share, so its numbers stay. The other new rules (pause, stake sales,
+//      beliefs drawn, seats and operators) come in at their defaults.
 function migrateSaved(s) {
   const rev = +s.rev || 0, D = F.defaults();
   if (rev < 2 && +s.years === 5) s.years = 8;
@@ -294,7 +297,15 @@ function migrateSaved(s) {
     if (key(s.partners) === '[["CEO",120000,1,0],["CTO",120000,1,0],["CFO",120000,1,0],["CMO",120000,1,0]]') s.partners = D.partners;
     if (key(s.staff) === '[["Operator, marketing",65000,1,0],["Operator, analysis and validation",65000,4,0],["Finance and legal",65000,7,0]]') s.staff = D.staff;
   }
+  if (rev < 5) priceFromShare(s);
   s.rev = D.rev;
+  return s;
+}
+// A scenario from before the price existed: give it the price that keeps investors' share as it was.
+function priceFromShare(s) {
+  if (!s.investors || s.investors.preMoney != null) return s;
+  const D = F.defaults(), own = +s.investors.own, total = F.capitalOf(Object.assign({ years: D.years }, s));
+  s.investors.preMoney = own === 33 && total === 100e6 ? D.investors.preMoney : own > 0 && own < 100 && total > 0 ? Math.round(total * (100 - own) / own) : 0;
   return s;
 }
 function load() {
@@ -302,7 +313,7 @@ function load() {
   return F.defaults();
 }
 // A saved scenario on top of today's defaults, so settings added since it was saved get their default value.
-function withDefaults(s) { const D = F.defaults(); for (const k of ['intake', 'spin', 'investors', 'exit', 'raise', 'windUp', 'founder', 'val', 'newCompany', 'rules']) s[k] = Object.assign(D[k], s[k]); return Object.assign(D, s); }
+function withDefaults(s) { const D = F.defaults(); for (const k of ['intake', 'spin', 'investors', 'exit', 'raise', 'windUp', 'founder', 'val', 'newCompany', 'rules', 'response', 'beliefs', 'seats', 'autoStaff']) s[k] = Object.assign(D[k], s[k]); return Object.assign(D, s); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 // ---------- format
@@ -410,7 +421,8 @@ const asides = {
   investors() {
     return `<div class="head"><h2>Investor terms</h2></div>
     <section><h3>The raise</h3>
-      ${field("Investors' share of the factory", 'investors.own', '%', 'Deck slide 19: 100 MSEK for 33% (about 300 MSEK post-money). The money itself is Capital in on the Economy tab.')}
+      ${field('Factory value before the money', 'investors.preMoney', 'SEK', 'The price. Deck slide 19: 100 MSEK for 33%, which is 200 MSEK before the money. Investors\' share is all Capital in (Economy tab) ÷ (this + all Capital in): now ' + nf1.format(F.ownOf(S) * 100) + '%. Raise more at the same price and they own more. 0 = a fixed share whatever is raised.', 5000000)}
+      ${+S.investors.preMoney > 0 ? '' : field("Investors' share of the factory", 'investors.own', '%', 'Used only when no price is set.')}
       ${field('Years to model', 'years', '', 'Sales of spun-off companies mostly fall after year 5, and keep coming for a decade. 1 to 15.')}</section>
     <section><h3>Profit paid out</h3>
       ${field('Product profit to the cap table', 'investors.distPct', '%', 'Deck slides 15 and 20: of every product\'s profit, founder 40, cap table 30, factory 30. Paid to all owners pro rata, so investors get their share of it. Only companies inside the factory pay it; it comes out of the factory\'s ' + S.factoryShare + '%.')}
@@ -428,11 +440,33 @@ const asides = {
       ${field('Sale money paid to the cap table', 'exit.payout', '%', 'The rest stays in the factory. Paid like the profit share: once a year, from cash above the reserve.')}</section>
     <section><h3>Follow-on round</h3>
       <label class="ckl"><input type="checkbox" data-path="raise.on" ${S.raise.on ? 'checked' : ''}> Raise more when cash runs low</label>
-      <p class="help" style="margin:-2px 0 8px">Off: no second investment into the factory is planned, so it has to live on the first round, and it is wound up the month it cannot pay its costs. Switch it on to see what a second round would cost the first investors.</p>
+      <p class="help" style="margin:-2px 0 8px">Off: no second investment into the factory is planned, so it has to live on the first round. Short of money it first stops taking in companies, then sells part of its stakes, and is wound up only when that is not enough (see When money is short, below). Switch this on to see what a second round would cost the first investors instead.</p>
       ${S.raise.on ? '' : field('Stakes fetch at a wind-up', 'windUp.recover', '% of value', 'If the money runs out, the factory\'s stakes are sold for this share of their value in the model. Bills come first; the owners get the rest. 50% is a judgement: a forced sale of minority stakes fetches well under their value.', 5)}
       ${field('Raise when runway is under', 'raise.trigger', 'months', 'Runway = cash ÷ the average monthly loss of the last six months.')}
       ${field('Raise enough for', 'raise.months', 'months', 'Of that monthly loss, rounded up to a whole million. If planned capital is still to come (Economy tab), only the bridge to it is raised. Follow-on money is never paid out to owners.')}
-      ${field('Priced at', 'raise.premium', '% of model value', 'Model value = the factory\'s cash plus its stakes (Holdings). At 100% the round is worth exactly what it costs the old owners that month; they still give up part of everything that grows afterwards. The first round is priced at about 3× the cash put in, so a second investor may also pay more than 100%.', 5)}</section>`;
+      ${field('Priced at', 'raise.premium', '% of model value', 'Model value = the factory\'s cash plus its stakes (Holdings). At 100% the round is worth exactly what it costs the old owners that month; they still give up part of everything that grows afterwards. The first round is priced at about 3× the cash put in, so a second investor may also pay more than 100%.', 5)}</section>
+    <section><h3>When money is short</h3>
+      ${field('Stop taking in companies when cash covers fewer than', 'response.pauseBelow', 'months', 'Of the average monthly loss of the last six months, counting planned capital still to come. A company whose start falls in such a month is not started at all; intake picks up again when the cash covers this many months. 0 = never pause.')}
+      <label class="ckl"><input type="checkbox" data-path="response.sell" ${S.response.sell ? 'checked' : ''}> Sell stakes before winding up</label>
+      <p class="help" style="margin:-2px 0 8px">If the cash still runs out, part of every stake in a spun-off company is sold at the forced-sale price (Stakes fetch at a wind-up, above). The factory is wound up only when those stakes cannot cover the shortfall.</p>
+      ${field('Sell enough for', 'response.sellFor', 'months more', 'Of the recent monthly loss, on top of the shortfall. Keep it under the pause above, or stakes are sold cheaply to start new companies.')}</section>
+    <section><h3>What nobody knows</h3>
+      <label class="ckl"><input type="checkbox" data-path="beliefs.draw" ${S.beliefs.draw ? 'checked' : ''}> Draw the beliefs again in each future</label>
+      <p class="help" style="margin:-2px 0 8px">Growth, prices, revenue per hire, the share of breakouts, what companies are worth, how often they are sold and how far they grow are each drawn per future around the value set. The range tested in the ranking of what the result depends on is taken as the range 8 futures in 10 fall inside. Off: every belief stays at the value set, and the futures differ only in which companies are drawn.</p>
+      ${field('Width of the ranges', 'beliefs.width', '%', '100 = the ranges as tested. 50 = half as wide.', 10)}</section>
+    <section><h3>Limits</h3>
+      ${field('Each person above the seats costs', 'seats.extra', 'SEK/mo', 'More office. The seats are on the Economy tab. 0 = going over is only reported.', 500)}
+      <label class="ckl"><input type="checkbox" data-path="seats.wait" ${S.seats.wait ? 'checked' : ''}> No company starts while every seat is taken</label>
+      <label class="ckl"><input type="checkbox" data-path="autoStaff.on" ${S.autoStaff.on ? 'checked' : ''}> Hire operators when the companies outnumber what the team can support</label>
+      ${field('Operator salary', 'autoStaff.salary', 'SEK/mo', 'They are let go again when no longer needed.', 1000)}
+      ${field('Salaries rise faster than prices by', 'salaryGrowth', '% a year', 'The model is in today\'s kronor. 0 = salaries and prices rise in step.', 0.5)}</section>
+    <section><h3>Rules that are off unless set</h3>
+      ${field('Second review in company month', 'rules.review2Month', '', '0 = none. For a company that passed the first review but stays small.')}
+      ${field('Stop below, at the second review', 'rules.review2Mrr', 'SEK/mo', '', 10000)}
+      ${field('A company inside the factory fails, per year', 'rules.failYearly', '%', 'The chance each year, from its first review on, that it loses its customers and is closed. 0 = a company that passed its review never fails.', 1)}
+      ${field('Multiple for a company that no longer grows', 'val.mature', '× yearly revenue', '0 = every company keeps its profile\'s multiple however slowly it grows. Applies to a company at least a year old; it never raises a multiple.', 0.5)}
+      ${field('Growth that earns the full multiple', 'val.fullGrowth', '% a year', 'Revenue growth over the last 12 months. Under it the multiple slides towards the one above.', 5)}
+      <p class="help">The cost of winning a customer is set per profile and per company, as <code>cac</code> in a companies file.</p></section>`;
   },
   founders() {
     return `<div class="head"><h2>Founder terms</h2></div>
@@ -622,7 +656,7 @@ const views = {
       <h3>Spin-offs and investors</h3>
       <ul><li>A factory company whose monthly revenue reaches ${kr(S.spin.mrr)} spins off the next month (deck slide 15). From then on its revenue and costs leave the factory's books and it pays no profit share; the factory keeps ${S.spin.own}% of it, diluted by ${S.spin.dilution}% for the round it raises.</li>
       <li>Of each factory company's profit, the cap table's ${S.investors.distPct}% is owed to the factory's owners. It is paid at the end of each year from the factory's own cash (not follow-on money) above ${S.investors.reserve} months of its costs, founders' profit share not counted; anything that cannot be paid stays owed.</li>
-      <li>Investors own ${S.investors.own}% of the factory. They get that share of each payout in cash, and that share of the factory's cash and stakes on paper. See the Investors tab.</li>
+      <li>Investors own ${nf1.format(F.ownOf(S) * 100)}% of the factory. They get that share of each payout in cash, and that share of the factory's cash and stakes on paper. See the Investors tab.</li>
       <li><b>After the spin-off</b> the company can grow past its factory ceiling (Max customers), up to ceiling × its <i>potential</i>, at ${S.spin.growth}% a month before churn. Potential is drawn per company from a power law set so that ${S.spin.tail10}% of spin-offs reach 10×: half stay under ${nf1.format(Math.pow(2, -1 / Math.log10(Math.max(0.0001, Math.min(0.9, S.spin.tail10 / 100)))))}×, and none pass ${S.spin.maxPotential}×. Each time its revenue triples it raises another round and the factory's stake shrinks by ${S.spin.later}%.</li>
       <li><b>Sales.</b> Every year after its spin-off a company has a ${S.exit.rate}% chance of being sold or listed and a ${S.exit.fail}% chance of shutting down; whichever is drawn first happens. A sale pays the factory its stake × the company's value. That money is not part of the factory's result; ${S.exit.payout}% of it is owed to the cap table and paid like the profit share.</li>
       <li><b>Follow-on round.</b> ${S.raise.on ? 'When cash covers less than ' + S.raise.trigger + ' months of the average loss of the last six months, the factory raises ' + S.raise.months + ' months of that loss from new investors, at ' + S.raise.premium + '% of its value in the model (cash + stakes). The new investors\' share is the amount ÷ (that value + the amount), and everyone who owned the factory before is diluted by it. If planned capital is still to come, only the bridge to it is raised, and no round is raised before the first capital is in. Follow-on money is never paid out to owners: payouts, the gap and "first round runs out" are what they would be without rounds if the shortfall were carried at no cost.' : 'Switched off: no second investment into the factory is planned. The first month the factory cannot pay its costs is its last: it is wound up. Companies inside it are closed, companies that had not started never do, and its stakes (spun-off companies, equity deals and what a buyer pays for the companies inside) are sold for ' + F.windUpOf(S).recover + '% of their value in the model. Unpaid bills are settled first and the owners share what is left. Spun-off companies go on without the factory, so their founders keep their part. "Lowest cash" and "Capital gap" still show what the plan would have needed: they come from the same run with the shortfall carried at no cost.'} "First round runs out" and "Capital gap" always describe the planned capital alone.</li>
@@ -708,7 +742,7 @@ FUT_VIEWS.inv = function () {
     ${tile('Cash back, typical', x2(v.dpi[1]), span3(v.dpi, x2) + ' in 8 of 10 · any cash in ' + pc(v.pDpi.any), v.dpi[1] < 0.01)}
     ${tile('IRR, typical', pc1(v.irr[1]), span3(v.irr, pc1) + ' in 8 of 10', v.irr[1] < 0)}
     ${S.raise.on ? tile('Share at the end', nf1.format(f.own[1] * 100) + '%', span3(f.own, x => nf1.format(x * 100) + '%') + ' · follow-on ' + span3(f.raised, kr))
-      : tile('Runs out of money', pc(f.pCashOut), 'of futures, wound up' + (f.gap[1] ? ' · typically ' + kr(f.gap[1]) + ' short' : f.gap[2] ? ' · ' + kr(f.gap[2]) + ' short in a bad one' : ''), f.pCashOut > 0.2)}</div>
+      : tile('Wound up', pc(f.pWoundUp), 'of futures · short of money in ' + pc(f.pCashOut) + ', stakes sold in ' + pc(f.pSold) + (f.gap[1] ? ' · typically ' + kr(f.gap[1]) + ' short' : f.gap[2] ? ' · ' + kr(f.gap[2]) + ' short in a bad one' : ''), f.pWoundUp > 0.1)}</div>
     <div class="grid" style="margin:0"><div><table class="t"><tr><th>Total multiple after ${S.years} years</th><th>Share of futures</th></tr>
       ${v.hist.map(b => `<tr><td>${binLabel(b)}</td><td><span class="bar" style="width:${Math.round(b.p * 260)}px;background:${b.hi <= 1 ? 'var(--c2)' : 'var(--c3)'}"></span>${pc(b.p)}</td></tr>`).join('')}</table></div>
     <div><table class="t"><tr><th>End of year</th><th>Cash back so far ÷ money in<small style="display:block;font-weight:400">low · typical · high</small></th><th>Total multiple<small style="display:block;font-weight:400">low · typical · high</small></th></tr>
@@ -786,7 +820,7 @@ function futuresHtml() {
   if (!f) return '<p class="sub">Calculating…</p>';
   const p = v => Math.round(v * 100) + '%', mo = m => isFinite(m) ? cal(m) : 'never';
   return `<div class="tiles" style="margin:0;${stale ? 'opacity:.5' : ''}">
-    ${tile(S.raise.on ? 'First round runs out' : 'Runs out of money', p(f.pCashOut), S.raise.on ? 'of futures' : 'of futures, and is wound up', f.pCashOut > 0.2)}
+    ${tile(S.raise.on ? 'First round runs out' : 'Short of money', p(f.pCashOut), S.raise.on ? 'of futures' : 'of futures · intake paused in ' + p(f.pPaused) + ', stakes sold in ' + p(f.pSold) + ', wound up in ' + p(f.pWoundUp), f.pWoundUp > 0.1)}
     ${tile('Capital gap', f.gap[2] ? kr(f.gap[2]) : 'none', f.gap[2] ? 'in a bad future (1 in 10); typical ' + (f.gap[1] ? kr(f.gap[1]) : 'none') : 'even in a bad future (1 in 10)', f.gap[1] > 0)}
     ${tile('Factory profitable', mo(f.breakEven[1]), 'typical; ' + mo(f.breakEven[0]) + ' – ' + mo(f.breakEven[2]) + ' in 8 of 10')}
     ${tile('Companies that succeed', p(f.success[1]), p(f.success[0]) + ' – ' + p(f.success[2]) + ' in 8 of 10')}
@@ -1189,7 +1223,7 @@ document.addEventListener('input', e => {
   setPath(el.dataset.path, el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? 0 : +el.value) : el.value);
   recompute();
   if (/\.(tailMode|keep|deal)$/.test(el.dataset.path)) { renderDrawer(); renderRows(); }
-  if (/^(raise|spin|exit|investors|founder)\./.test(el.dataset.path) && el.type === 'checkbox') renderAside();
+  if (/^(raise|spin|exit|investors|founder|response|beliefs|seats|autoStaff)\./.test(el.dataset.path) && el.type === 'checkbox') renderAside();
   if (el.dataset.path.startsWith('intake.') && $('#mixline')) { $('#mixline').innerHTML = mixLine(); sourceSync(); }
 });
 document.addEventListener('change', e => {
@@ -1316,7 +1350,7 @@ document.addEventListener('keydown', e => {
 function flashNote(text) { const n = $('#tbl-count'); if (!n) return; n.textContent = text; n.classList.add('note'); setTimeout(() => { n.classList.remove('note'); renderRows(); }, 3500); }
 $('#file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { try { const s = JSON.parse(t); const up = s; if (up && up.format === F.exportCompanies({}).format) return importCompanies(up); if (!up || up.version !== 5 || !Array.isArray(up.companies)) throw 0; remember(); S = withDefaults(up); renderAll(); } catch (err) { $('#status').insertAdjacentHTML('afterbegin', '<div class="kpi bad" style="grid-column:1/-1;padding-left:0"><div class="v">Could not read that file. Pick one saved with Save in this version.</div></div>'); } });
+  f.text().then(t => { try { const s = JSON.parse(t); const up = s; if (up && up.format === F.exportCompanies({}).format) return importCompanies(up); if (!up || up.version !== 5 || !Array.isArray(up.companies)) throw 0; remember(); S = withDefaults(priceFromShare(up)); renderAll(); } catch (err) { $('#status').insertAdjacentHTML('afterbegin', '<div class="kpi bad" style="grid-column:1/-1;padding-left:0"><div class="v">Could not read that file. Pick one saved with Save in this version.</div></div>'); } });
   e.target.value = '';
 });
 // A companies file replaces every company except the real ones (marked keep).
